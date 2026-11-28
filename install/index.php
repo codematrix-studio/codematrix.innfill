@@ -32,8 +32,8 @@ class codematrix_innfill extends CModule
 
         $this->MODULE_VERSION = $arModuleVersion['VERSION'];
         $this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
-        $this->MODULE_NAME = Loc::getMessage('CODEMATRIX_INNFILL_NAME');
-        $this->MODULE_DESCRIPTION = Loc::getMessage('CODEMATRIX_INNFILL_DESC');
+        $this->MODULE_NAME = Loc::getMessage('CODEMATRIX_INNFILL_MODULE_NAME');
+        $this->MODULE_DESCRIPTION = Loc::getMessage('CODEMATRIX_INNFILL_MODULE_DESCRIPTION');
     }
 
     /**
