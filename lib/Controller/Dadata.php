@@ -103,17 +103,23 @@ class Dadata extends Controller
             return ['status' => 'not_found'];
         }
 
-        $company = is_array($item['data'] ?? null) ? $item['data'] : [];
+        $company = $item['data'] ?? null;
+        $name = $item['value'] ?? null;
+
+        if (!is_array($company) || !is_scalar($name) || (string) $name === '') {
+            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
+        }
+
         $address = is_array($company['address'] ?? null) ? $company['address'] : [];
 
         return [
             'status' => 'ok',
             'data' => [
-                'name' => (string) ($item['value'] ?? ''),
-                'inn' => (string) ($company['inn'] ?? ''),
-                'kpp' => (string) ($company['kpp'] ?? ''),
-                'ogrn' => (string) ($company['ogrn'] ?? ''),
-                'address' => (string) ($address['unrestricted_value'] ?? ''),
+                'name' => (string) $name,
+                'inn' => $this->getScalarString($company['inn'] ?? ''),
+                'kpp' => $this->getScalarString($company['kpp'] ?? ''),
+                'ogrn' => $this->getScalarString($company['ogrn'] ?? ''),
+                'address' => $this->getScalarString($address['unrestricted_value'] ?? ''),
             ],
         ];
     }
