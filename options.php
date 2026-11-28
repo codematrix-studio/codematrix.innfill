@@ -120,7 +120,7 @@ $siteSettings = $siteId !== ''
 $orderPaths = $siteId !== '' ? Settings::getOrderPaths($siteId) : [];
 
 $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : [];
-$currentMapping = $personTypeId > 0 ? Settings::getMapping($siteId, $personTypeId) : [];
+$currentMapping = $personTypeId > 0 ? Settings::getMappingForAdmin($siteId, $personTypeId) : [];
 
 $APPLICATION->SetTitle(Loc::getMessage('CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'));
 Extension::load('ui.layout-form');
@@ -275,6 +275,7 @@ if ($errorMessage !== '') {
 
     <?php if ($personTypeId > 0): ?>
         <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
+        <div class="adm-info-message">Если сопоставление ещё не сохранялось, модуль предлагает свойства по символьным кодам и точным названиям. Проверьте выбранные поля и сохраните настройки. После сохранения ручные изменения не перезаписываются автоматически.</div>
         <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
             <?= bitrix_sessid_post() ?>
             <input type="hidden" name="action" value="save_mapping">
