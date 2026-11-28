@@ -86,6 +86,19 @@ final class Settings
      */
     public static function getMapping(string $siteId, int $personTypeId): array
     {
+        return self::getMappingInternal($siteId, $personTypeId, true);
+    }
+
+    /**
+     * Возвращает сохранённое сопоставление с необязательным автоподбором незаполненных полей.
+     *
+     * @return array<string, int>
+     */
+    private static function getMappingInternal(
+        string $siteId,
+        int $personTypeId,
+        bool $includeSuggestions
+    ): array {
         if (!self::isPersonTypeAvailableOnSite($siteId, $personTypeId)) {
             return [];
         }
@@ -96,21 +109,39 @@ final class Settings
             $siteId
         );
 
-        if (!is_string($value) || $value === '') {
-            return [];
+        // Если настройки ещё не сохранялись, публичная часть использует автоподбор.
+        if ($value === null) {
+            return $includeSuggestions ? self::suggestMapping($personTypeId) : [];
         }
 
-        try {
-            $mapping = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            return [];
+        $mapping = [];
+        if (is_string($value) && $value !== '') {
+            try {
+                $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+                $mapping = is_array($decoded) ? $decoded : [];
+            } catch (\JsonException $exception) {
+                $mapping = [];
+            }
         }
 
-        if (!is_array($mapping)) {
-            return [];
+        // Сначала подбираем незаполненные поля автоматически, затем применяем
+        // сохранённые значения администратора. Ручные назначения всегда главнее.
+        $suggested = $includeSuggestions ? self::suggestMapping($personTypeId) : [];
+        $configuredIds = [];
+        foreach (self::MAPPING_FIELDS as $field => $label) {
+            $configuredId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
+            if ($configuredId !== false && $configuredId > 0) {
+                $configuredIds[] = $configuredId;
+            }
         }
 
         $result = [];
+        foreach ($suggested as $field => $propertyId) {
+            if (!in_array($propertyId, $configuredIds, true)) {
+                $result[$field] = $propertyId;
+            }
+        }
+
         foreach (self::MAPPING_FIELDS as $field => $label) {
             $propertyId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
             if ($propertyId !== false && $propertyId > 0) {
@@ -152,6 +183,118 @@ final class Settings
         }
 
         return $result;
+    }
+
+    /**
+     * Возвращает только сохранённое сопоставление для административной формы.
+     *
+     * Автоматические предложения используются исключительно в публичной части,
+     * когда для сайта и типа плательщика ещё не сохранены настройки.
+     *
+     * @return array<string, int>
+     */
+    public static function getMappingForAdmin(string $siteId, int $personTypeId): array
+    {
+        if (!self::isPersonTypeAvailableOnSite($siteId, $personTypeId)) {
+            return [];
+        }
+
+        $storedMapping = Option::getRealValue(
+            self::MODULE_ID,
+            self::getMappingOptionName($personTypeId),
+            $siteId
+        );
+
+        if ($storedMapping === null) {
+            return [];
+        }
+
+        return self::getMappingInternal($siteId, $personTypeId, false);
+    }
+
+    /**
+     * Подбирает свойства заказа по известным символьным кодам и названиям.
+     *
+     * Для каждого реквизита выбирается только однозначное совпадение.
+     * Одно свойство не может быть предложено сразу для нескольких полей.
+     *
+     * @return array<string, int>
+     */
+    private static function suggestMapping(int $personTypeId): array
+    {
+        $properties = self::getOrderProperties($personTypeId);
+        $aliases = [
+            'inn' => [
+                'codes' => ['INN'],
+                'names' => ['ИНН'],
+            ],
+            'name' => [
+                'codes' => ['COMPANY', 'COMPANY_NAME', 'ORGANIZATION', 'ORGANIZATION_NAME'],
+                'names' => ['Название организации', 'Наименование организации', 'Компания', 'Организация'],
+            ],
+            'kpp' => [
+                'codes' => ['KPP'],
+                'names' => ['КПП'],
+            ],
+            'ogrn' => [
+                'codes' => ['OGRN'],
+                'names' => ['ОГРН'],
+            ],
+            'address' => [
+                'codes' => ['ADDRESS_LEGAL', 'LEGAL_ADDRESS'],
+                'names' => ['Юридический адрес', 'Адрес организации', 'Адрес юридический'],
+            ],
+        ];
+
+        $suggested = [];
+        $usedPropertyIds = [];
+
+        foreach ($aliases as $field => $fieldAliases) {
+            $matches = [];
+
+            // Символьный код надёжнее отображаемого названия.
+            foreach ($properties as $property) {
+                $code = strtoupper(trim($property['CODE']));
+                if ($code !== '' && in_array($code, $fieldAliases['codes'], true)) {
+                    $matches[(int) $property['ID']] = true;
+                }
+            }
+
+            // Название используем только если по коду совпадений нет.
+            if ($matches === []) {
+                foreach ($properties as $property) {
+                    $name = self::normalizePropertyName($property['NAME']);
+                    foreach ($fieldAliases['names'] as $alias) {
+                        if ($name === self::normalizePropertyName($alias)) {
+                            $matches[(int) $property['ID']] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $availableMatches = array_diff_key($matches, $usedPropertyIds);
+            if (count($availableMatches) !== 1) {
+                continue;
+            }
+
+            $propertyId = (int) array_key_first($availableMatches);
+            $suggested[$field] = $propertyId;
+            $usedPropertyIds[$propertyId] = true;
+        }
+
+        return $suggested;
+    }
+
+    /**
+     * Нормализует название свойства для точного сравнения.
+     */
+    private static function normalizePropertyName(string $name): string
+    {
+        $name = mb_strtolower(trim($name), 'UTF-8');
+        $name = str_replace('ё', 'е', $name);
+
+        return preg_replace('/[^a-zа-я0-9]+/u', '', $name) ?? '';
     }
 
     /**
@@ -219,6 +362,88 @@ final class Settings
             json_encode($normalized, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             $siteId
         );
+    }
+
+    /**
+     * Возвращает разрешённые пути страниц оформления заказа.
+     *
+     * Для старых установок без отдельной настройки сохраняются стандартные пути.
+     *
+     * @return array<int, string>
+     */
+    public static function getOrderPaths(string $siteId): array
+    {
+        self::assertSiteExists($siteId);
+
+        $value = Option::getRealValue(self::MODULE_ID, 'order_paths', $siteId);
+        if ($value === null) {
+            return ['/personal/order/make', '/order'];
+        }
+
+        if (!is_string($value) || trim($value) === '') {
+            return [];
+        }
+
+        $paths = preg_split('/\\R/u', $value) ?: [];
+
+        return array_values(array_unique(array_filter(array_map(
+            static fn (string $path): string => self::normalizeOrderPath(trim($path)),
+            $paths
+        ))));
+    }
+
+    /**
+     * Сохраняет список разрешённых путей страниц оформления заказа.
+     *
+     * @throws InvalidArgumentException Если путь не является абсолютным URL-путём.
+     */
+    public static function saveOrderPaths(string $siteId, string $paths): void
+    {
+        self::assertSiteExists($siteId);
+
+        $normalized = [];
+        foreach (preg_split('/\\R/u', $paths) ?: [] as $path) {
+            $path = trim($path);
+            if ($path === '') {
+                continue;
+            }
+
+            if (
+                $path[0] !== '/'
+                || parse_url($path, PHP_URL_PATH) !== $path
+                || str_contains($path, '?')
+                || str_contains($path, '#')
+                || str_contains($path, '*')
+            ) {
+                throw new InvalidArgumentException(
+                    'Каждый путь должен начинаться с / и содержать только путь без параметров, масок и фрагментов.'
+                );
+            }
+
+            $normalizedPath = self::normalizeOrderPath($path);
+            if ($normalizedPath !== '') {
+                $normalized[] = $normalizedPath;
+            }
+        }
+
+        Option::set(
+            self::MODULE_ID,
+            'order_paths',
+            implode("\n", array_values(array_unique($normalized))),
+            $siteId
+        );
+    }
+
+    /**
+     * Нормализует путь оформления заказа для сравнения.
+     */
+    private static function normalizeOrderPath(string $path): string
+    {
+        $path = '/' . ltrim($path, '/');
+        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
+        $path = rtrim($path, '/');
+
+        return $path === '' ? '/' : $path;
     }
 
     /**

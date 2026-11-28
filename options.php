@@ -78,6 +78,7 @@ if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
         $action = (string) $request->getPost('action');
 
         if ($action === 'save_site') {
+            Settings::saveOrderPaths($siteId, (string) $request->getPost('order_paths'));
             Settings::saveSiteSettings(
                 $siteId,
                 $request->getPost('enabled') === 'Y',
@@ -116,9 +117,10 @@ if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
 $siteSettings = $siteId !== ''
     ? Settings::getSiteSettings($siteId)
     : ['enabled' => false, 'api_key' => '', 'has_site_api_key' => false];
+$orderPaths = $siteId !== '' ? Settings::getOrderPaths($siteId) : [];
 
 $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : [];
-$currentMapping = $personTypeId > 0 ? Settings::getMapping($siteId, $personTypeId) : [];
+$currentMapping = $personTypeId > 0 ? Settings::getMappingForAdmin($siteId, $personTypeId) : [];
 
 $APPLICATION->SetTitle(Loc::getMessage('CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'));
 Extension::load('ui.layout-form');
@@ -194,16 +196,33 @@ if ($errorMessage !== '') {
 
         <div class="ui-form-row">
             <div class="ui-form-label">
+                <div class="ui-ctl-label-text">Пути оформления заказа</div>
+            </div>
+            <div class="ui-form-content">
+                <div class="ui-ctl ui-ctl-textarea ui-ctl-w50">
+                    <textarea class="ui-ctl-element" name="order_paths" rows="4"><?= htmlspecialcharsbx(implode("\n", $orderPaths)) ?></textarea>
+                </div>
+                <div class="adm-info-message">
+                    Укажите по одному пути на строку, например /personal/order/make и /order.
+                    Путь должен начинаться с /. Параметры запроса, маски и фрагменты не поддерживаются.
+                    Пустой список отключает подключение скрипта на страницах оформления заказа.
+                </div>
+            </div>
+        </div>
+
+        <div class="ui-form-row">
+            <div class="ui-form-label">
                 <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_API_KEY') ?></div>
             </div>
             <div class="ui-form-content">
                 <div class="ui-ctl ui-ctl-textbox ui-ctl-w50">
                     <input
                         type="password"
-                        class="ui-ctl-element"
+                        class="ui-ctl-element<?= $siteSettings['api_key'] !== '' ? ' cm-innfill-api-key-saved' : '' ?>"
                         name="api_key"
                         value=""
                         autocomplete="new-password"
+                        data-has-saved-key="<?= $siteSettings['api_key'] !== '' ? 'Y' : 'N' ?>"
                         placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>"
                     >
                 </div>
@@ -256,6 +275,7 @@ if ($errorMessage !== '') {
 
     <?php if ($personTypeId > 0): ?>
         <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
+        <div class="adm-info-message">Укажите сопоставление вручную, если хотите управлять заполнением реквизитов. Если поле не настроено, в публичной форме оформления заказа модуль попробует подобрать подходящее свойство автоматически.</div>
         <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
             <?= bitrix_sessid_post() ?>
             <input type="hidden" name="action" value="save_mapping">
@@ -295,4 +315,33 @@ if ($errorMessage !== '') {
             <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_PERSON_TYPES') ?>
         </div>
     <?php endif; ?>
+
+<style>
+    .cm-innfill-api-key-saved {
+        background-color: #f1f3f5 !important;
+    }
+
+    .cm-innfill-api-key-saved::placeholder {
+        color: #495057;
+        opacity: 1;
+    }
+</style>
+<script>
+    (function () {
+        'use strict';
+
+        const apiKeyInput = document.querySelector('input[name="api_key"][data-has-saved-key]');
+        if (!apiKeyInput) {
+            return;
+        }
+
+        apiKeyInput.addEventListener('input', function () {
+            const hasSavedKey = apiKeyInput.dataset.hasSavedKey === 'Y';
+            apiKeyInput.classList.toggle(
+                'cm-innfill-api-key-saved',
+                hasSavedKey && apiKeyInput.value.trim() === ''
+            );
+        });
+    })();
+</script>
 <?php endif; ?>
