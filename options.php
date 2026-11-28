@@ -218,10 +218,11 @@ if ($errorMessage !== '') {
                 <div class="ui-ctl ui-ctl-textbox ui-ctl-w50">
                     <input
                         type="password"
-                        class="ui-ctl-element"
+                        class="ui-ctl-element<?= $siteSettings['api_key'] !== '' ? ' cm-innfill-api-key-saved' : '' ?>"
                         name="api_key"
                         value=""
                         autocomplete="new-password"
+                        data-has-saved-key="<?= $siteSettings['api_key'] !== '' ? 'Y' : 'N' ?>"
                         placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>"
                     >
                 </div>
@@ -313,4 +314,28 @@ if ($errorMessage !== '') {
             <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_PERSON_TYPES') ?>
         </div>
     <?php endif; ?>
+
+<style>
+    .cm-innfill-api-key-saved {
+        background-color: #f1f3f5 !important;
+    }
+</style>
+<script>
+    (function () {
+        'use strict';
+
+        const apiKeyInput = document.querySelector('input[name="api_key"][data-has-saved-key]');
+        if (!apiKeyInput) {
+            return;
+        }
+
+        apiKeyInput.addEventListener('input', function () {
+            const hasSavedKey = apiKeyInput.dataset.hasSavedKey === 'Y';
+            apiKeyInput.classList.toggle(
+                'cm-innfill-api-key-saved',
+                hasSavedKey && apiKeyInput.value.trim() === ''
+            );
+        });
+    })();
+</script>
 <?php endif; ?>
