@@ -32,11 +32,9 @@ class EventHandler
         $page = '/' . ltrim($request->getRequestedPage(), '/');
         $path = rtrim((string) parse_url($page, PHP_URL_PATH), '/');
 
-        // Bitrix нормализует URL с завершающим слешем в путь к index.php.
-        // Приводим оба варианта URL оформления заказа к единому виду.
-        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
-
-        if ($path !== '/personal/order/make' && $path !== '/order') {
+        // Учитываем стандартные и явно заданные администратором пути.
+        $path = self::normalizePath($path);
+        if (!in_array($path, Settings::getOrderPaths($siteId), true)) {
             return;
         }
 
@@ -79,5 +77,16 @@ class EventHandler
             true,
             AssetLocation::AFTER_CSS
         );
+    }
+
+    /**
+     * Нормализует путь страницы, учитывая index.php и завершающий слеш.
+     */
+    private static function normalizePath(string $path): string
+    {
+        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
+        $path = rtrim($path, '/');
+
+        return $path === '' ? '/' : $path;
     }
 }
