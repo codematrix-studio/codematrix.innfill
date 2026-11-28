@@ -14,6 +14,8 @@ BX.ready(function () {
         lastValues: new WeakMap(),
 
         init: function () {
+            this.addHintsToForms();
+
             document.addEventListener('input', (event) => {
                 const input = event.target;
                 if (!(input instanceof HTMLInputElement)) {
@@ -44,9 +46,17 @@ BX.ready(function () {
                 this.requests.set(input, (this.requests.get(input) || 0) + 1);
                 input.style.opacity = '1';
 
-                if (!this.isValidInnLength(inn)) {
+                if (!inn) {
+                    this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
                     return;
                 }
+
+                if (!this.isValidInnLength(inn)) {
+                    this.setHint(input, 'Введите ИНН полностью: 10 цифр для организации или 12 для ИП.');
+                    return;
+                }
+
+                this.setHint(input, 'Проверяем ИНН…');
 
                 const timer = setTimeout(() => {
                     this.fetchCompanyData(inn, input, form, mapping);
@@ -67,6 +77,47 @@ BX.ready(function () {
                     this.invalidateFormRequests(form);
                 }
             });
+        },
+
+        addHintsToForms: function () {
+            document.querySelectorAll('form').forEach((form) => {
+                Object.values(mappings).forEach((mapping) => {
+                    const input = this.getPropertyField(form, mapping.inn);
+                    if (input instanceof HTMLInputElement) {
+                        this.ensureHint(input);
+                    }
+                });
+            });
+        },
+
+        ensureHint: function (input) {
+            if (!input.parentNode || input.parentNode.querySelector('.cm-innfill-hint')) {
+                return;
+            }
+
+            const hint = document.createElement('div');
+            hint.className = 'cm-innfill-hint';
+            hint.setAttribute('aria-live', 'polite');
+            hint.style.cssText = 'font-size: 12px; line-height: 1.4; margin-top: 4px; color: #6b7280;';
+            hint.textContent = 'Введите ИНН — реквизиты организации заполнятся автоматически.';
+            input.parentNode.insertBefore(hint, input.nextSibling);
+        },
+
+        setHint: function (input, text, color) {
+            this.ensureHint(input);
+
+            if (!input.parentNode) {
+                return;
+            }
+
+            const hint = input.parentNode.querySelector('.cm-innfill-hint');
+            if (!hint) {
+                return;
+            }
+
+            hint.textContent = text;
+            hint.style.color = color || '#6b7280';
+            hint.style.fontWeight = color ? '600' : '400';
         },
 
         invalidateFormRequests: function (form) {
@@ -91,6 +142,7 @@ BX.ready(function () {
                 this.requests.set(input, (this.requests.get(input) || 0) + 1);
                 this.lastValues.delete(input);
                 input.style.opacity = '1';
+                this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
             });
         },
 
@@ -178,18 +230,18 @@ BX.ready(function () {
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping);
-                    this.showNotice(innInput, 'Реквизиты заполнены: ' + response.data.data.name, '#2e7d32');
+                    this.setHint(innInput, '✓ Реквизиты заполнены: ' + response.data.data.name, '#2e7d32');
                 } else if (response.data && response.data.status === 'not_found') {
-                    this.showNotice(innInput, 'Организация с таким ИНН не найдена', '#d32f2f');
+                    this.setHint(innInput, 'Организация с таким ИНН не найдена', '#d32f2f');
                 } else if (response.data && response.data.message) {
                     this.lastValues.delete(innInput);
-                    this.showNotice(innInput, response.data.message, '#d32f2f');
+                    this.setHint(innInput, response.data.message, '#d32f2f');
                 }
             }).catch(() => {
                 if (this.requests.get(innInput) === requestId) {
                     this.lastValues.delete(innInput);
                     innInput.style.opacity = '1';
-                    this.showNotice(innInput, 'Не удалось получить данные DaData', '#d32f2f');
+                    this.setHint(innInput, 'Не удалось получить данные DaData. Попробуйте ещё раз.', '#d32f2f');
                 }
             });
         },
@@ -211,28 +263,6 @@ BX.ready(function () {
             });
         },
 
-        showNotice: function (anchorInput, text, color) {
-            if (!anchorInput.parentNode) {
-                return;
-            }
-
-            const existing = anchorInput.parentNode.querySelector('.cm-innfill-notice');
-            if (existing) {
-                existing.remove();
-            }
-
-            const note = document.createElement('div');
-            note.className = 'cm-innfill-notice';
-            note.textContent = text;
-            note.style.cssText = 'font-size: 12px; margin-top: 4px; color: ' + color + '; font-weight: 500;';
-
-            anchorInput.parentNode.appendChild(note);
-            setTimeout(() => {
-                if (note.parentNode) {
-                    note.remove();
-                }
-            }, 6000);
-        }
     };
 
     CodeMatrixInnFill.init();
