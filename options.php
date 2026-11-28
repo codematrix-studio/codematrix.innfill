@@ -275,7 +275,7 @@ if ($errorMessage !== '') {
 
     <?php if ($personTypeId > 0): ?>
         <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
-        <div class="adm-info-message">Если сопоставление ещё не сохранялось, модуль предлагает свойства по символьным кодам и точным названиям. Проверьте выбранные поля и сохраните настройки. После сохранения ручные изменения не перезаписываются автоматически.</div>
+        <div class="adm-info-message">Укажите сопоставление вручную, если хотите управлять заполнением реквизитов. Если поле не настроено, в публичной форме оформления заказа модуль попробует подобрать подходящее свойство автоматически.</div>
         <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
             <?= bitrix_sessid_post() ?>
             <input type="hidden" name="action" value="save_mapping">
