@@ -3,12 +3,10 @@
 use Bitrix\Main\HttpApplication;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
-use CodeMatrix\InnFill\Settings;
-
 Loc::loadMessages(__FILE__);
 
 $request = HttpApplication::getInstance()->getContext()->getRequest();
-$moduleId = Settings::MODULE_ID;
+$moduleId = 'codematrix.innfill';
 
 if (!Loader::includeModule($moduleId)) {
     ShowError(Loc::getMessage('CODEMATRIX_INNFILL_MODULE_NOT_INSTALLED'));
