@@ -32,6 +32,10 @@ class EventHandler
         $page = '/' . ltrim($request->getRequestedPage(), '/');
         $path = rtrim((string) parse_url($page, PHP_URL_PATH), '/');
 
+        // Bitrix нормализует URL с завершающим слешем в путь к index.php.
+        // Приводим оба варианта URL оформления заказа к единому виду.
+        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
+
         if ($path !== '/personal/order/make' && $path !== '/order') {
             return;
         }
