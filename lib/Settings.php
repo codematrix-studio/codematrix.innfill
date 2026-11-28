@@ -155,6 +155,119 @@ final class Settings
     }
 
     /**
+     * Возвращает сопоставление для административной формы.
+     *
+     * Если настройки ещё не сохранялись, предлагает значения по символьным
+     * кодам и названиям свойств. Сохранённые настройки, включая пустое
+     * сопоставление, всегда имеют приоритет над автоматическим подбором.
+     *
+     * @return array<string, int>
+     */
+    public static function getMappingForAdmin(string $siteId, int $personTypeId): array
+    {
+        if (!self::isPersonTypeAvailableOnSite($siteId, $personTypeId)) {
+            return [];
+        }
+
+        $storedMapping = Option::getRealValue(
+            self::MODULE_ID,
+            self::getMappingOptionName($personTypeId),
+            $siteId
+        );
+
+        if ($storedMapping !== null) {
+            return self::getMapping($siteId, $personTypeId);
+        }
+
+        return self::suggestMapping($personTypeId);
+    }
+
+    /**
+     * Подбирает свойства заказа по известным символьным кодам и названиям.
+     *
+     * Для каждого реквизита выбирается только однозначное совпадение.
+     * Одно свойство не может быть предложено сразу для нескольких полей.
+     *
+     * @return array<string, int>
+     */
+    private static function suggestMapping(int $personTypeId): array
+    {
+        $properties = self::getOrderProperties($personTypeId);
+        $aliases = [
+            'inn' => [
+                'codes' => ['INN'],
+                'names' => ['ИНН'],
+            ],
+            'name' => [
+                'codes' => ['COMPANY', 'COMPANY_NAME', 'ORGANIZATION', 'ORGANIZATION_NAME'],
+                'names' => ['Название организации', 'Наименование организации', 'Компания', 'Организация'],
+            ],
+            'kpp' => [
+                'codes' => ['KPP'],
+                'names' => ['КПП'],
+            ],
+            'ogrn' => [
+                'codes' => ['OGRN'],
+                'names' => ['ОГРН'],
+            ],
+            'address' => [
+                'codes' => ['ADDRESS_LEGAL', 'LEGAL_ADDRESS', 'ADDRESS'],
+                'names' => ['Юридический адрес', 'Адрес организации', 'Адрес юридический'],
+            ],
+        ];
+
+        $suggested = [];
+        $usedPropertyIds = [];
+
+        foreach ($aliases as $field => $fieldAliases) {
+            $matches = [];
+
+            // Символьный код надёжнее отображаемого названия.
+            foreach ($properties as $property) {
+                $code = strtoupper(trim($property['CODE']));
+                if ($code !== '' && in_array($code, $fieldAliases['codes'], true)) {
+                    $matches[(int) $property['ID']] = true;
+                }
+            }
+
+            // Название используем только если по коду совпадений нет.
+            if ($matches === []) {
+                foreach ($properties as $property) {
+                    $name = self::normalizePropertyName($property['NAME']);
+                    foreach ($fieldAliases['names'] as $alias) {
+                        if ($name === self::normalizePropertyName($alias)) {
+                            $matches[(int) $property['ID']] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $availableMatches = array_diff_key($matches, $usedPropertyIds);
+            if (count($availableMatches) !== 1) {
+                continue;
+            }
+
+            $propertyId = (int) array_key_first($availableMatches);
+            $suggested[$field] = $propertyId;
+            $usedPropertyIds[$propertyId] = true;
+        }
+
+        return $suggested;
+    }
+
+    /**
+     * Нормализует название свойства для точного сравнения.
+     */
+    private static function normalizePropertyName(string $name): string
+    {
+        $name = mb_strtolower(trim($name), 'UTF-8');
+        $name = str_replace('ё', 'е', $name);
+
+        return preg_replace('/[^a-zа-я0-9]+/u', '', $name) ?? '';
+    }
+
+    /**
      * Проверяет и сохраняет сопоставление свойств заказа.
      *
      * @param array<string, mixed> $mapping
