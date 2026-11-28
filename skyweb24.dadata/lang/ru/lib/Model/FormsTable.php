@@ -1,0 +1,9 @@
+<?
+$MESS['FORMS_ENTITY_ID_FIELD'] = 'ID';
+$MESS['FORMS_ENTITY_ACTIVE_FIELD'] = 'Активность';
+$MESS['FORMS_ENTITY_PRIORITY_FIELD'] = 'Приоритет';
+$MESS['FORMS_ENTITY_FORM_NAME_FIELD'] = 'Служебное имя';
+$MESS['FORMS_ENTITY_FORM_TYPE_ID_FIELD'] = 'ID типа шаблона';
+$MESS['FORMS_ENTITY_FORM_DATA_FIELD'] = 'Содержимое шаблона';
+$MESS['FORMS_ENTITY_CREATED_AT_FIELD'] = 'Дата создания';
+?>

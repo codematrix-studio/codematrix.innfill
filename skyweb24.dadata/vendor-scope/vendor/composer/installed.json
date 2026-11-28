@@ -1,0 +1,44 @@
+{
+    "packages": [
+        {
+            "name": "sw24\/bitrix-bus-modules-core",
+            "version": "1.0.7",
+            "version_normalized": "1.0.7.0",
+            "source": {
+                "type": "git",
+                "url": "git@gitflic.ru:skyweb24\/composer-package-skyweb24-bus-modules.git",
+                "reference": "cd8188d7013c502dd47625cd2a2468a775d19929"
+            },
+            "require-dev": {
+                "phpunit\/phpunit": "^9.5"
+            },
+            "time": "2024-02-09T09:31:49+00:00",
+            "type": "library",
+            "installation-source": "source",
+            "autoload": {
+                "psr-4": {
+                    "Skyweb24\\DaData\\Core\\": "src\/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Skyweb24\\DaData\\Core\\Test\\": "tests\/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor\/bin\/phpunit"
+                ]
+            },
+            "authors": [
+                {
+                    "name": "skyweb24",
+                    "email": "skyweb24@yandex.ru"
+                }
+            ],
+            "install-path": "..\/sw24\/bitrix-bus-modules-core"
+        }
+    ],
+    "dev": true,
+    "dev-package-names": []
+}

@@ -1,0 +1,30 @@
+<?
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_COUNT'] = 'Количество результатов';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_STATUS'] = 'Ограничение по статусу банка';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_TYPE'] = 'Ограничение по типу банка';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_LOCATIONS'] = 'Ограничение по региону или городу';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_LOCATIONS_BOOST'] = 'Приоритет города при ранжировании';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_DESCRIPTION'] = 'Помогает человеку быстро ввести реквизиты банка на веб-форме или в приложении.';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PRICE'] = 'Бесплатно';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_value'] = 'Наименование банка';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_unrestrictedValue'] = '= Наименование банка';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_bic'] = 'Банковский идентификационный код (БИК) ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_swift'] = 'Банковский идентификационный код в системе SWIFT';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_inn'] = 'ИНН';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_kpp'] = 'КПП';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_registrationNumber'] = 'Регистрационный номер в ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_correspondentAccount'] = 'Корреспондентский счет в ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_treasuryAccounts'] = 'Казначейские счета (для УФК)';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_namePayment'] = 'Платежное наименование';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_nameShort'] = 'Краткое наименование';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_paymentCity'] = 'Город для платежного поручения (поля справочника Tnp + Nnp)';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_opfType'] = 'Тип кредитной организации';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrNamePayment'] = 'наименование управления ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrBic'] = 'БИК управления ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrAddress'] = 'адрес управления ЦБ РФ';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_address'] = 'Адрес регистрации';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_stateStatus'] = 'Статус организации';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_actualityDate'] = 'Дата актуальности сведений';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_registrationDate'] = 'Дата регистрации';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_liquidationDate'] = 'Дата ликвидации';
+?>

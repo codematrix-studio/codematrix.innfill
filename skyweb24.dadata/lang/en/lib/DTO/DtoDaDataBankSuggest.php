@@ -1,0 +1,30 @@
+<?
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_COUNT'] = 'Number of results';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_STATUS'] = 'Restriction by bank status';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_TYPE'] = 'Restriction by bank type';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_LOCATIONS'] = 'Restriction by region or city';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PARAM_BANK_LOCATIONS_BOOST'] = 'City priority when ranking';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_DESCRIPTION'] = 'Helps a person quickly enter bank details on a web form or application.';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_PRICE'] = 'Free';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_value'] = 'Bank name';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_unrestrictedValue'] = '= Bank name';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_bic'] = 'Bank identification code (BIC) of the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_swift'] = 'Bank identification code in the SWIFT system';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_inn'] = 'TIN';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_kpp'] = 'KPP';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_registrationNumber'] = 'Registration number in the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_correspondentAccount'] = 'Correspondent account with the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_treasuryAccounts'] = 'Treasury accounts (for UFC)';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_namePayment'] = 'Payment name';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_nameShort'] = 'Short title';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_paymentCity'] = 'City for payment order (directory fields Tnp + Nnp)';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_opfType'] = 'Type of credit institution';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrNamePayment'] = 'name of the department of the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrBic'] = 'BIC management of the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_cbrAddress'] = 'Address of the Central Bank of the Russian Federation';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_address'] = 'Registration address';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_stateStatus'] = 'Organization status';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_actualityDate'] = 'Date of relevance of information';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_registrationDate'] = 'Registration date';
+$MESS['SKYWEB24_DADATA_BANK_SUGGEST_liquidationDate'] = 'Date of liquidation';
+?>

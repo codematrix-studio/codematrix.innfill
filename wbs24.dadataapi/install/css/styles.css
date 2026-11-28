@@ -1,0 +1,94 @@
+#same-as-legal-postal,
+#same-as-legal-factual {
+    width: 0;
+}
+
+#same-as-legal-factual+label::before,
+#same-as-legal-postal+label::before {
+    content: '';
+    display: block;
+    top: 78%;
+    left: 4.5%;
+    height: 18px;
+    width: 33px;
+    border-radius: 10px;
+    color: #FFF;
+    background: #575655;
+    position: absolute;
+}
+
+#same-as-legal-factual+label::after,
+#same-as-legal-postal+label::after {
+    content: '';
+    position: absolute;
+    display: block;
+    top: 78%;
+    left: 4.5%;
+    bottom: 0;
+    border-radius: 100%;
+    background: #fff;
+    width: 14px;
+    height: 14px;
+    border: none;
+    margin: 2px;
+    box-shadow: 0 3px 6px 0 rgba(0,0,0,.3);
+    transition: left .1s ease-in;
+    z-index: 11;
+}
+
+#same-as-legal-factual:not(:checked)+label::before,
+#same-as-legal-postal:not(:checked)+label::before {
+    background: #e0e0e0;
+}
+
+#same-as-legal-factual:checked+label::after,
+#same-as-legal-postal:checked+label::after { 
+    left: 11%;
+}
+
+#same-as-legal-factual+label,
+#same-as-legal-postal+label {
+    padding: 0 0 0 42px;
+    font-size: 13px;
+    color: #999;
+}
+
+@media (max-width: 767px) {
+    #same-as-legal-factual+label::before,
+    #same-as-legal-postal+label::before,
+    #same-as-legal-factual+label::after,
+    #same-as-legal-postal+label::after  {
+        left: 0px;
+    }
+    
+    #same-as-legal-factual:checked+label::after,
+    #same-as-legal-postal:checked+label::after { 
+    left: 7%;
+    }
+}
+
+/* Стили для стнадратного шаблона */
+.bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"] + label::before {
+    top: 2% !important;
+    left: 2.5% !important;
+}
+
+.bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"] + label::after {
+    top: 2% !important;
+    left: 2.5% !important;
+}
+
+.bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"]:checked + label::after {
+    left: 10% !important;
+}
+
+@media (max-width: 767px) {
+    .bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"] + label::before,
+    .bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"] + label::after  {
+        left: 0px !important;
+    }
+    
+    .bx-soa-customer-field:not(.col-sm-6) .soa-property-container input[type="checkbox"]:checked + label::after {
+        left: 7% !important;
+    }
+}

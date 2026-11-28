@@ -1,0 +1,5 @@
+/reports/
+/vendor/
+/tools/
+composer.lock
+.phpunit.result.cache
