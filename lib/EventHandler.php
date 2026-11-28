@@ -69,7 +69,7 @@ class EventHandler
         $asset->addString(
             '<script>window.CodeMatrixInnFillConfig = ' . $configuration . ';</script>',
             true,
-            AssetLocation::AFTER_JS
+            AssetLocation::BEFORE_JS
         );
     }
 }
