@@ -86,6 +86,19 @@ final class Settings
      */
     public static function getMapping(string $siteId, int $personTypeId): array
     {
+        return self::getMappingInternal($siteId, $personTypeId, true);
+    }
+
+    /**
+     * Возвращает сохранённое сопоставление с необязательным автоподбором незаполненных полей.
+     *
+     * @return array<string, int>
+     */
+    private static function getMappingInternal(
+        string $siteId,
+        int $personTypeId,
+        bool $includeSuggestions
+    ): array {
         if (!self::isPersonTypeAvailableOnSite($siteId, $personTypeId)) {
             return [];
         }
@@ -115,7 +128,7 @@ final class Settings
 
         // Сначала подбираем незаполненные поля автоматически, затем применяем
         // сохранённые значения администратора. Ручные назначения всегда главнее.
-        $suggested = self::suggestMapping($personTypeId);
+        $suggested = $includeSuggestions ? self::suggestMapping($personTypeId) : [];
         $configuredIds = [];
         foreach (self::MAPPING_FIELDS as $field => $label) {
             $configuredId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
@@ -198,7 +211,7 @@ final class Settings
             return [];
         }
 
-        return self::getMapping($siteId, $personTypeId);
+        return self::getMappingInternal($siteId, $personTypeId, false);
     }
 
     /**
