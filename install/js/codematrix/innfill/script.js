@@ -99,6 +99,11 @@ BX.ready(function () {
                     if (input instanceof HTMLInputElement) {
                         this.ensureHint(input);
                     }
+
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput instanceof HTMLInputElement) {
+                        this.ensureNameHint(nameInput);
+                    }
                 });
             });
         },
@@ -210,6 +215,32 @@ BX.ready(function () {
             return propertyContainer.querySelector('input, textarea, select');
         },
 
+        ensureNameHint: function (input) {
+            if (!input.parentNode || input.parentNode.querySelector('.cm-innfill-name-hint')) {
+                return;
+            }
+
+            const hint = document.createElement('div');
+            hint.className = 'cm-innfill-name-hint';
+            hint.setAttribute('aria-live', 'polite');
+            hint.style.cssText = 'font-size:12px; line-height:1.4; margin-top:4px; color:#6b7280;';
+            hint.textContent = 'Начните вводить название организации и выберите подходящий вариант.';
+            input.parentNode.insertBefore(hint, input.nextSibling);
+        },
+
+        setNameHint: function (input, text, color) {
+            this.ensureNameHint(input);
+            const hint = input.parentNode
+                ? input.parentNode.querySelector('.cm-innfill-name-hint')
+                : null;
+
+            if (hint) {
+                hint.textContent = text;
+                hint.style.color = color || '#6b7280';
+                hint.style.fontWeight = color ? '600' : '400';
+            }
+        },
+
         isNameField: function (input, form, mapping) {
             return Boolean(mapping.name) && this.getPropertyField(form, mapping.name) === input;
         },
@@ -226,8 +257,16 @@ BX.ready(function () {
             this.removeSuggestions(input);
 
             if (query.length < 3) {
+                this.setNameHint(
+                    input,
+                    query === ''
+                        ? 'Начните вводить название организации и выберите подходящий вариант.'
+                        : 'Введите ещё ' + (3 - query.length) + ' символа для поиска.'
+                );
                 return;
             }
+
+            this.setNameHint(input, 'Ищем организации…');
 
             const timer = setTimeout(() => {
                 BX.ajax.runAction('codematrix:innfill.Dadata.suggestByName', {
@@ -242,11 +281,20 @@ BX.ready(function () {
 
                     const payload = response.data || {};
                     if (payload.status !== 'ok') {
+                        this.setNameHint(input, payload.message || 'Не удалось выполнить поиск организации.', '#d32f2f');
                         return;
                     }
 
-                    this.renderSuggestions(input, form, mapping, payload.suggestions || []);
+                    const suggestions = payload.suggestions || [];
+                    this.renderSuggestions(input, form, mapping, suggestions);
+                    this.setNameHint(
+                        input,
+                        suggestions.length ? 'Выберите организацию из списка.' : 'Организации не найдены.'
+                    );
                 }).catch(() => {
+                    if (this.nameRequests.get(input) === requestId) {
+                        this.setNameHint(input, 'Не удалось получить подсказки DaData. Попробуйте ещё раз.', '#d32f2f');
+                    }
                     // Ошибка подсказок не должна мешать ручному заполнению формы.
                 });
             }, 350);
@@ -286,7 +334,7 @@ BX.ready(function () {
                     this.fillOrderFields(company, input, form, mapping, 'name');
                     input.value = company.name;
                     input.dispatchEvent(new Event('change', { bubbles: true }));
-                    this.setHint(input, '✓ Выбрана организация: ' + company.name, '#2e7d32');
+                    this.setNameHint(input, '✓ Выбрана организация: ' + company.name, '#2e7d32');
                 });
 
                 list.appendChild(option);
