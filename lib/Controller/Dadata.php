@@ -34,6 +34,12 @@ class Dadata extends Controller
                     new ActionFilter\Csrf(),
                 ],
             ],
+            'suggestByName' => [
+                'prefilters' => [
+                    new ActionFilter\HttpMethod([ActionFilter\HttpMethod::METHOD_POST]),
+                    new ActionFilter\Csrf(),
+                ],
+            ],
         ];
     }
 
