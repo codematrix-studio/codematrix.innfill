@@ -54,6 +54,44 @@ BX.ready(function () {
 
                 this.timers.set(input, timer);
             });
+
+            document.addEventListener('change', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)
+                    || (target.name !== 'PERSON_TYPE' && target.name !== 'PERSON_TYPE_ID')) {
+                    return;
+                }
+
+                const form = target.closest('form');
+                if (form) {
+                    this.invalidateFormRequests(form);
+                }
+            });
+        },
+
+        invalidateFormRequests: function (form) {
+            const propertyIds = new Set(
+                Object.values(mappings)
+                    .map((mapping) => mapping.inn)
+                    .filter(Boolean)
+            );
+
+            propertyIds.forEach((propertyId) => {
+                const input = this.getPropertyField(form, propertyId);
+                if (!input) {
+                    return;
+                }
+
+                const timer = this.timers.get(input);
+                if (timer) {
+                    clearTimeout(timer);
+                    this.timers.delete(input);
+                }
+
+                this.requests.set(input, (this.requests.get(input) || 0) + 1);
+                this.lastValues.delete(input);
+                input.style.opacity = '1';
+            });
         },
 
         getFormMapping: function (form) {
