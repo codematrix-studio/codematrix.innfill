@@ -125,6 +125,14 @@ class Dadata extends Controller
     }
 
     /**
+     * Безопасно преобразует скалярное значение ответа DaData в строку.
+     */
+    private function getScalarString(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    /**
      * Проверяет длину ИНН и контрольные цифры.
      */
     private function isValidInn(string $inn): bool
