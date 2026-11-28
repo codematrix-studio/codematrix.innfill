@@ -101,7 +101,7 @@ BX.ready(function () {
                     }
 
                     const nameInput = this.getPropertyField(form, mapping.name);
-                    if (nameInput instanceof HTMLInputElement) {
+                    if (nameInput instanceof HTMLInputElement || nameInput instanceof HTMLTextAreaElement) {
                         this.ensureNameHint(nameInput);
                     }
                 });
