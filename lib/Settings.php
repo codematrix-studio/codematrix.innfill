@@ -103,21 +103,34 @@ final class Settings
             return self::suggestMapping($personTypeId);
         }
 
-        if (!is_string($value) || $value === '') {
-            return [];
+        $mapping = [];
+        if (is_string($value) && $value !== '') {
+            try {
+                $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+                $mapping = is_array($decoded) ? $decoded : [];
+            } catch (\\JsonException $exception) {
+                $mapping = [];
+            }
         }
 
-        try {
-            $mapping = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            return [];
-        }
-
-        if (!is_array($mapping)) {
-            return [];
+        // Сначала подбираем незаполненные поля автоматически, затем применяем
+        // сохранённые значения администратора. Ручные назначения всегда главнее.
+        $suggested = self::suggestMapping($personTypeId);
+        $configuredIds = [];
+        foreach (self::MAPPING_FIELDS as $field => $label) {
+            $configuredId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
+            if ($configuredId !== false && $configuredId > 0) {
+                $configuredIds[] = $configuredId;
+            }
         }
 
         $result = [];
+        foreach ($suggested as $field => $propertyId) {
+            if (!in_array($propertyId, $configuredIds, true)) {
+                $result[$field] = $propertyId;
+            }
+        }
+
         foreach (self::MAPPING_FIELDS as $field => $label) {
             $propertyId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
             if ($propertyId !== false && $propertyId > 0) {
