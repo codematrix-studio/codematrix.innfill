@@ -39,11 +39,23 @@ class codematrix_innfill extends CModule
     /**
      * Регистрирует модуль, копирует файлы и подключает обработчики событий.
      */
-    public function DoInstall(): void
+    public function DoInstall(): bool
     {
+        global $APPLICATION;
+
+        // Не регистрируем модуль, если клиентские файлы не удалось установить.
+        if (!$this->InstallFiles()) {
+            $APPLICATION->ThrowException(
+                'Не удалось установить JavaScript-файл модуля. Проверьте наличие исходного файла и права на запись в /bitrix/js.'
+            );
+
+            return false;
+        }
+
         ModuleManager::registerModule($this->MODULE_ID);
-        $this->InstallFiles();
         $this->InstallEvents();
+
+        return true;
     }
 
     /**
@@ -62,14 +74,23 @@ class codematrix_innfill extends CModule
      */
     public function InstallFiles(): bool
     {
-        CopyDirFiles(
-            __DIR__ . '/js',
-            Application::getDocumentRoot() . '/bitrix/js',
-            true,
-            true
-        );
+        $sourceDirectory = __DIR__ . '/js';
+        $sourceFile = $sourceDirectory . '/codematrix/innfill/script.js';
+        $targetDirectory = Application::getDocumentRoot() . '/bitrix/js';
+        $targetFile = $targetDirectory . '/codematrix/innfill/script.js';
 
-        return true;
+        if (!is_file($sourceFile)) {
+            return false;
+        }
+
+        if (!CopyDirFiles($sourceDirectory, $targetDirectory, true, true)) {
+            return false;
+        }
+
+        // CopyDirFiles() может не сообщить об ошибке копирования отдельного файла.
+        // Сверяем контрольные суммы, чтобы не считать установку успешной преждевременно.
+        return is_file($targetFile)
+            && hash_file('sha256', $sourceFile) === hash_file('sha256', $targetFile);
     }
 
     /**
