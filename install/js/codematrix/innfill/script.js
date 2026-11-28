@@ -12,6 +12,8 @@ BX.ready(function () {
         timers: new WeakMap(),
         requests: new WeakMap(),
         lastValues: new WeakMap(),
+        nameTimers: new WeakMap(),
+        nameRequests: new WeakMap(),
 
         init: function () {
             this.addHintsToForms();
@@ -28,7 +30,16 @@ BX.ready(function () {
                 }
 
                 const mapping = this.getFormMapping(form);
-                if (!mapping || !this.isInnField(input, form, mapping)) {
+                if (!mapping) {
+                    return;
+                }
+
+                if (this.isNameField(input, form, mapping)) {
+                    this.handleNameInput(input, form, mapping);
+                    return;
+                }
+
+                if (!this.isInnField(input, form, mapping)) {
                     return;
                 }
 
@@ -199,6 +210,103 @@ BX.ready(function () {
             return propertyContainer.querySelector('input, textarea, select');
         },
 
+        isNameField: function (input, form, mapping) {
+            return Boolean(mapping.name) && this.getPropertyField(form, mapping.name) === input;
+        },
+
+        handleNameInput: function (input, form, mapping) {
+            const query = input.value.trim();
+            const previousTimer = this.nameTimers.get(input);
+            if (previousTimer) {
+                clearTimeout(previousTimer);
+            }
+
+            const requestId = (this.nameRequests.get(input) || 0) + 1;
+            this.nameRequests.set(input, requestId);
+            this.removeSuggestions(input);
+
+            if (query.length < 3) {
+                return;
+            }
+
+            const timer = setTimeout(() => {
+                BX.ajax.runAction('codematrix:innfill.Dadata.suggestByName', {
+                    data: { query: query }
+                }).then((response) => {
+                    if (this.nameRequests.get(input) !== requestId
+                        || input.value.trim() !== query
+                        || !form.contains(input)
+                        || this.getFormMapping(form) !== mapping) {
+                        return;
+                    }
+
+                    const payload = response.data || {};
+                    if (payload.status !== 'ok') {
+                        return;
+                    }
+
+                    this.renderSuggestions(input, form, mapping, payload.suggestions || []);
+                }).catch(() => {
+                    // Ошибка подсказок не должна мешать ручному заполнению формы.
+                });
+            }, 350);
+
+            this.nameTimers.set(input, timer);
+        },
+
+        renderSuggestions: function (input, form, mapping, suggestions) {
+            this.removeSuggestions(input);
+            if (!suggestions.length || !input.parentNode) {
+                return;
+            }
+
+            const list = document.createElement('div');
+            list.className = 'cm-innfill-suggestions';
+            list.setAttribute('role', 'listbox');
+            list.style.cssText = 'position:relative; z-index:20; margin-top:4px; border:1px solid #d5d9dd; border-radius:4px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.12); overflow:hidden;';
+
+            suggestions.forEach((company) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.setAttribute('role', 'option');
+                option.style.cssText = 'display:block; width:100%; padding:9px 12px; border:0; border-bottom:1px solid #edf0f2; background:#fff; color:#333; text-align:left; cursor:pointer; font:inherit;';
+                option.textContent = company.name + (company.inn ? ' · ИНН ' + company.inn : '');
+                option.addEventListener('mouseenter', () => {
+                    option.style.background = '#f5f7f8';
+                });
+                option.addEventListener('mouseleave', () => {
+                    option.style.background = '#fff';
+                });
+                option.addEventListener('mousedown', (event) => {
+                    event.preventDefault();
+                });
+                option.addEventListener('click', () => {
+                    this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
+                    this.removeSuggestions(input);
+                    this.fillOrderFields(company, input, form, mapping, 'name');
+                    input.value = company.name;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    this.setHint(input, '✓ Выбрана организация: ' + company.name, '#2e7d32');
+                });
+
+                list.appendChild(option);
+            });
+
+            input.parentNode.insertBefore(list, input.nextSibling);
+        },
+
+        removeSuggestions: function (input) {
+            if (!input.parentNode) {
+                return;
+            }
+
+            const list = input.parentNode.querySelector('.cm-innfill-suggestions');
+            if (list) {
+                list.remove();
+            }
+        },
+
         isInnField: function (input, form, mapping) {
             return this.getPropertyField(form, mapping.inn) === input;
         },
@@ -231,7 +339,7 @@ BX.ready(function () {
                 }
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
-                    this.fillOrderFields(response.data.data, innInput, form, mapping);
+                    this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
                     this.setHint(innInput, '✓ Реквизиты заполнены: ' + response.data.data.name, '#2e7d32');
                 } else if (response.data && response.data.status === 'not_found') {
                     this.setHint(innInput, 'Организация с таким ИНН не найдена', '#d32f2f');
@@ -248,14 +356,14 @@ BX.ready(function () {
             });
         },
 
-        fillOrderFields: function (companyData, innInput, form, mapping) {
+        fillOrderFields: function (companyData, sourceInput, form, mapping, sourceFieldName) {
             Object.keys(mapping).forEach((fieldName) => {
-                if (fieldName === 'inn' || !companyData[fieldName]) {
+                if (fieldName === sourceFieldName || !companyData[fieldName]) {
                     return;
                 }
 
                 const field = this.getPropertyField(form, mapping[fieldName]);
-                if (!field || field === innInput || field.disabled || field.readOnly) {
+                if (!field || field.disabled || field.readOnly) {
                     return;
                 }
 
