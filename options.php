@@ -16,6 +16,19 @@ if (!Loader::includeModule($moduleId)) {
     return;
 }
 
+/*
+ * В административной странице явно регистрируем namespace модуля.
+ * Это гарантирует загрузку Settings даже если include.php не был выполнен
+ * ранее в текущем запросе (например, при прямом подключении options.php).
+ */
+Loader::registerNamespace('CodeMatrix\\InnFill', __DIR__ . '/lib');
+
+if (!class_exists(Settings::class)) {
+    ShowError('Не удалось загрузить класс настроек модуля. Проверьте наличие файла lib/Settings.php.');
+
+    return;
+}
+
 if ($APPLICATION->GetGroupRight($moduleId) < 'W') {
     $APPLICATION->AuthForm(Loc::getMessage('ACCESS_DENIED'));
 
