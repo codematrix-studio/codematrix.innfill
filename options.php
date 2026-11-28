@@ -182,10 +182,12 @@ if ($errorMessage !== '') {
                         <?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?><br>
                         <?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?>
                     </div>
-                    <label>
-                        <input type="checkbox" name="clear_api_key" value="Y">
-                        <?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?>
-                    </label>
+                    <div style="margin-top: 8px;">
+                        <label>
+                            <input type="checkbox" name="clear_api_key" value="Y">
+                            <?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?>
+                        </label>
+                    </div>
                 </td>
             </tr>
         </table>
