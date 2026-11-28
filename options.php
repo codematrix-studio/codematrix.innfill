@@ -43,12 +43,18 @@ if (!Loader::includeModule('sale')) {
 }
 
 $errorMessage = '';
+$isPost = $request->isPost();
 $sites = Settings::getSites();
 $siteIds = array_column($sites, 'LID');
 $siteId = (string) ($request->getPost('site_id') ?: $request->getQuery('site_id'));
 
 if (!in_array($siteId, $siteIds, true)) {
-    $siteId = (string) ($siteIds[0] ?? '');
+    if ($isPost) {
+        $errorMessage = 'Выбранный сайт недоступен. Обновите страницу и повторите действие.';
+        $siteId = '';
+    } else {
+        $siteId = (string) ($siteIds[0] ?? '');
+    }
 }
 
 $personTypeId = (int) ($request->getPost('person_type_id') ?: $request->getQuery('person_type_id'));
@@ -56,10 +62,18 @@ $personTypes = $siteId !== '' ? Settings::getPersonTypes($siteId) : [];
 $personTypeIds = array_column($personTypes, 'ID');
 
 if (!in_array($personTypeId, $personTypeIds, true)) {
-    $personTypeId = (int) ($personTypeIds[0] ?? 0);
+    if ($isPost) {
+        $personTypeId = 0;
+
+        if ($request->getPost('action') === 'save_mapping' && $errorMessage === '') {
+            $errorMessage = 'Выбранный тип плательщика недоступен для этого сайта. Обновите страницу и повторите действие.';
+        }
+    } else {
+        $personTypeId = (int) ($personTypeIds[0] ?? 0);
+    }
 }
 
-if ($request->isPost() && check_bitrix_sessid()) {
+if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
     try {
         $action = (string) $request->getPost('action');
 
