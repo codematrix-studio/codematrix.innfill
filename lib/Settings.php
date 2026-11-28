@@ -122,6 +122,11 @@ final class Settings
             return [];
         }
 
+        // Повторное использование одного свойства делает сопоставление неоднозначным.
+        if (count($result) !== count(array_unique($result))) {
+            return [];
+        }
+
         // Не используем устаревшие ID, если свойство удалили, отключили
         // или перенесли на другой тип плательщика.
         $properties = OrderPropsTable::getList([
