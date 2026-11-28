@@ -84,6 +84,7 @@ if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
                 (string) $request->getPost('api_key'),
                 $request->getPost('clear_api_key') === 'Y'
             );
+            Settings::saveOrderPaths($siteId, (string) $request->getPost('order_paths'));
 
             LocalRedirect(
                 $APPLICATION->GetCurPage()
@@ -116,6 +117,7 @@ if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
 $siteSettings = $siteId !== ''
     ? Settings::getSiteSettings($siteId)
     : ['enabled' => false, 'api_key' => '', 'has_site_api_key' => false];
+$orderPaths = $siteId !== '' ? Settings::getOrderPaths($siteId) : [];
 
 $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : [];
 $currentMapping = $personTypeId > 0 ? Settings::getMapping($siteId, $personTypeId) : [];
@@ -189,6 +191,22 @@ if ($errorMessage !== '') {
                 <label class="ui-ctl ui-ctl-checkbox">
                     <input type="checkbox" class="ui-ctl-element" name="enabled" value="Y" <?= $siteSettings['enabled'] ? 'checked' : '' ?>>
                 </label>
+            </div>
+        </div>
+
+        <div class="ui-form-row">
+            <div class="ui-form-label">
+                <div class="ui-ctl-label-text">Пути оформления заказа</div>
+            </div>
+            <div class="ui-form-content">
+                <div class="ui-ctl ui-ctl-textarea ui-ctl-w50">
+                    <textarea class="ui-ctl-element" name="order_paths" rows="4"><?= htmlspecialcharsbx(implode("\\n", $orderPaths)) ?></textarea>
+                </div>
+                <div class="adm-info-message">
+                    Укажите по одному пути на строку, например /personal/order/make и /order.
+                    Путь должен начинаться с /. Параметры запроса, маски и фрагменты не поддерживаются.
+                    Пустой список отключает подключение скрипта на страницах оформления заказа.
+                </div>
             </div>
         </div>
 
