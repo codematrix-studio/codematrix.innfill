@@ -78,13 +78,13 @@ if ($isPost && $errorMessage === '' && check_bitrix_sessid()) {
         $action = (string) $request->getPost('action');
 
         if ($action === 'save_site') {
+            Settings::saveOrderPaths($siteId, (string) $request->getPost('order_paths'));
             Settings::saveSiteSettings(
                 $siteId,
                 $request->getPost('enabled') === 'Y',
                 (string) $request->getPost('api_key'),
                 $request->getPost('clear_api_key') === 'Y'
             );
-            Settings::saveOrderPaths($siteId, (string) $request->getPost('order_paths'));
 
             LocalRedirect(
                 $APPLICATION->GetCurPage()
@@ -200,7 +200,7 @@ if ($errorMessage !== '') {
             </div>
             <div class="ui-form-content">
                 <div class="ui-ctl ui-ctl-textarea ui-ctl-w50">
-                    <textarea class="ui-ctl-element" name="order_paths" rows="4"><?= htmlspecialcharsbx(implode("\\n", $orderPaths)) ?></textarea>
+                    <textarea class="ui-ctl-element" name="order_paths" rows="4"><?= htmlspecialcharsbx(implode("\n", $orderPaths)) ?></textarea>
                 </div>
                 <div class="adm-info-message">
                     Укажите по одному пути на строку, например /personal/order/make и /order.
