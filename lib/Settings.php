@@ -211,7 +211,7 @@ final class Settings
                 'names' => ['ОГРН'],
             ],
             'address' => [
-                'codes' => ['ADDRESS_LEGAL', 'LEGAL_ADDRESS', 'ADDRESS'],
+                'codes' => ['ADDRESS_LEGAL', 'LEGAL_ADDRESS'],
                 'names' => ['Юридический адрес', 'Адрес организации', 'Адрес юридический'],
             ],
         ];
