@@ -24,7 +24,7 @@ class EventHandler
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
-        if ($siteId === '' || !Settings::getSiteSettings($siteId)['enabled']) {
+        if ($siteId === '') {
             return;
         }
 
@@ -32,7 +32,15 @@ class EventHandler
         $page = '/' . ltrim($request->getRequestedPage(), '/');
         $path = rtrim((string) parse_url($page, PHP_URL_PATH), '/');
 
+        // Bitrix нормализует URL с завершающим слешем в путь к index.php.
+        // Приводим оба варианта URL оформления заказа к единому виду.
+        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
+
         if ($path !== '/personal/order/make' && $path !== '/order') {
+            return;
+        }
+
+        if (!Settings::getSiteSettings($siteId)['enabled']) {
             return;
         }
 
@@ -48,7 +56,7 @@ class EventHandler
 
         $hasConfiguredMapping = false;
         foreach ($mappings as $mapping) {
-            if (isset($mapping['inn'])) {
+            if (isset($mapping['inn']) || isset($mapping['name'])) {
                 $hasConfiguredMapping = true;
                 break;
             }
@@ -69,7 +77,7 @@ class EventHandler
         $asset->addString(
             '<script>window.CodeMatrixInnFillConfig = ' . $configuration . ';</script>',
             true,
-            AssetLocation::AFTER_JS
+            AssetLocation::AFTER_CSS
         );
     }
 }

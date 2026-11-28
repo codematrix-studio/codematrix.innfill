@@ -19,6 +19,9 @@ final class Settings
 {
     public const MODULE_ID = 'codematrix.innfill';
 
+    /** @var array<int, string> Поддерживаемые текстовые типы свойств заказа. */
+    private const SUPPORTED_PROPERTY_TYPES = ['STRING', 'TEXT', 'TEXTAREA'];
+
     /** @var array<string, string> Поля DaData, доступные для сопоставления. */
     public const MAPPING_FIELDS = [
         'inn' => 'ИНН',
@@ -119,6 +122,11 @@ final class Settings
             return [];
         }
 
+        // Повторное использование одного свойства делает сопоставление неоднозначным.
+        if (count($result) !== count(array_unique($result))) {
+            return [];
+        }
+
         // Не используем устаревшие ID, если свойство удалили, отключили
         // или перенесли на другой тип плательщика.
         $properties = OrderPropsTable::getList([
@@ -127,6 +135,8 @@ final class Settings
                 '@ID' => array_values($result),
                 '=PERSON_TYPE_ID' => $personTypeId,
                 '=ACTIVE' => 'Y',
+                '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                '=MULTIPLE' => 'N',
             ],
         ])->fetchAll();
 
@@ -186,6 +196,8 @@ final class Settings
                     '@ID' => $propertyIds,
                     '=PERSON_TYPE_ID' => $personTypeId,
                     '=ACTIVE' => 'Y',
+                    '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                    '=MULTIPLE' => 'N',
                 ],
             ])->fetchAll();
 
@@ -196,7 +208,7 @@ final class Settings
 
             if ($validIds !== $expectedIds) {
                 throw new InvalidArgumentException(
-                    'Выбрано свойство, которое не существует, неактивно или относится к другому типу плательщика.'
+                    'Выбрано свойство, которое не существует, неактивно, имеет неподдерживаемый тип или множественное значение либо относится к другому типу плательщика.'
                 );
             }
         }
@@ -278,6 +290,8 @@ final class Settings
             'filter' => [
                 '=PERSON_TYPE_ID' => $personTypeId,
                 '=ACTIVE' => 'Y',
+                '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                '=MULTIPLE' => 'N',
             ],
             'order' => ['SORT' => 'ASC', 'ID' => 'ASC'],
         ])->fetchAll();
