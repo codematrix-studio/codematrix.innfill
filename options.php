@@ -138,8 +138,11 @@ if ($errorMessage !== '') {
         <input type="hidden" name="mid" value="<?= htmlspecialcharsbx($moduleId) ?>">
         <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
         <table class="adm-detail-content-table edit-table">
+            <tr class="heading">
+                <td colspan="2"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE_SETTINGS') ?></td>
+            </tr>
             <tr>
-                <td width="40%"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE') ?></td>
+                <td width="35%"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE') ?></td>
                 <td>
                     <select name="site_id" onchange="this.form.submit()">
                         <?php foreach ($sites as $site): ?>
@@ -159,8 +162,11 @@ if ($errorMessage !== '') {
         <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
         <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
         <table class="adm-detail-content-table edit-table">
+            <tr class="heading">
+                <td colspan="2"><?= Loc::getMessage('CODEMATRIX_INNFILL_API_SETTINGS') ?></td>
+            </tr>
             <tr>
-                <td width="40%"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_ENABLED') ?></td>
+                <td width="35%"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_ENABLED') ?></td>
                 <td>
                     <input type="hidden" name="enabled" value="N">
                     <input type="checkbox" name="enabled" value="Y" <?= $siteSettings['enabled'] ? 'checked' : '' ?>>
@@ -169,10 +175,13 @@ if ($errorMessage !== '') {
             <tr>
                 <td><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_API_KEY') ?></td>
                 <td>
-                    <input type="password" name="api_key" value="" size="50" autocomplete="new-password"
+                    <input type="password" name="api_key" value="" autocomplete="new-password"
+                        style="width: 320px; max-width: 100%;"
                         placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>">
-                    <div class="adm-info-message"><?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?></div>
-                    <div class="adm-info-message"><?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?></div>
+                    <div class="adm-info-message" style="max-width: 560px;">
+                        <?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?><br>
+                        <?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?>
+                    </div>
                     <label>
                         <input type="checkbox" name="clear_api_key" value="Y">
                         <?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?>
@@ -190,8 +199,11 @@ if ($errorMessage !== '') {
         <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
         <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
         <table class="adm-detail-content-table edit-table">
+            <tr class="heading">
+                <td colspan="2"><?= Loc::getMessage('CODEMATRIX_INNFILL_ORDER_SETTINGS') ?></td>
+            </tr>
             <tr>
-                <td width="40%"><?= Loc::getMessage('CODEMATRIX_INNFILL_PERSON_TYPE') ?></td>
+                <td width="35%"><?= Loc::getMessage('CODEMATRIX_INNFILL_PERSON_TYPE') ?></td>
                 <td>
                     <select name="person_type_id" onchange="this.form.submit()">
                         <?php foreach ($personTypes as $personType): ?>
@@ -212,11 +224,14 @@ if ($errorMessage !== '') {
             <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
             <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
             <table class="adm-detail-content-table edit-table">
+                <tr class="heading">
+                    <td colspan="2"><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></td>
+                </tr>
                 <?php foreach (Settings::MAPPING_FIELDS as $field => $label): ?>
                     <tr>
-                        <td width="40%"><?= htmlspecialcharsbx($label) ?></td>
+                        <td width="35%"><?= htmlspecialcharsbx($label) ?></td>
                         <td>
-                            <select name="mapping[<?= htmlspecialcharsbx($field) ?>]">
+                            <select name="mapping[<?= htmlspecialcharsbx($field) ?>]" style="width: 320px; max-width: 100%;">
                                 <option value=""><?= Loc::getMessage('CODEMATRIX_INNFILL_PROPERTY_NOT_SELECTED') ?></option>
                                 <?php foreach ($properties as $property): ?>
                                     <option value="<?= (int) $property['ID'] ?>" <?= (int) ($currentMapping[$field] ?? 0) === (int) $property['ID'] ? 'selected' : '' ?>>
