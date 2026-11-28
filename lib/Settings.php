@@ -222,6 +222,88 @@ final class Settings
     }
 
     /**
+     * Возвращает разрешённые пути страниц оформления заказа.
+     *
+     * Для старых установок без отдельной настройки сохраняются стандартные пути.
+     *
+     * @return array<int, string>
+     */
+    public static function getOrderPaths(string $siteId): array
+    {
+        self::assertSiteExists($siteId);
+
+        $value = Option::getRealValue(self::MODULE_ID, 'order_paths', $siteId);
+        if ($value === null) {
+            return ['/personal/order/make', '/order'];
+        }
+
+        if (!is_string($value) || trim($value) === '') {
+            return [];
+        }
+
+        $paths = preg_split('/\\R/u', $value) ?: [];
+
+        return array_values(array_unique(array_filter(array_map(
+            static fn (string $path): string => self::normalizeOrderPath(trim($path)),
+            $paths
+        ))));
+    }
+
+    /**
+     * Сохраняет список разрешённых путей страниц оформления заказа.
+     *
+     * @throws InvalidArgumentException Если путь не является абсолютным URL-путём.
+     */
+    public static function saveOrderPaths(string $siteId, string $paths): void
+    {
+        self::assertSiteExists($siteId);
+
+        $normalized = [];
+        foreach (preg_split('/\\R/u', $paths) ?: [] as $path) {
+            $path = trim($path);
+            if ($path === '') {
+                continue;
+            }
+
+            if (
+                $path[0] !== '/'
+                || parse_url($path, PHP_URL_PATH) !== $path
+                || str_contains($path, '?')
+                || str_contains($path, '#')
+                || str_contains($path, '*')
+            ) {
+                throw new InvalidArgumentException(
+                    'Каждый путь должен начинаться с / и содержать только путь без параметров, масок и фрагментов.'
+                );
+            }
+
+            $normalizedPath = self::normalizeOrderPath($path);
+            if ($normalizedPath !== '') {
+                $normalized[] = $normalizedPath;
+            }
+        }
+
+        Option::set(
+            self::MODULE_ID,
+            'order_paths',
+            implode("\\n", array_values(array_unique($normalized))),
+            $siteId
+        );
+    }
+
+    /**
+     * Нормализует путь оформления заказа для сравнения.
+     */
+    private static function normalizeOrderPath(string $path): string
+    {
+        $path = '/' . ltrim($path, '/');
+        $path = preg_replace('~/index\\.php$~i', '', $path) ?? $path;
+        $path = rtrim($path, '/');
+
+        return $path === '' ? '/' : $path;
+    }
+
+    /**
      * Возвращает активные сайты системы.
      *
      * @return array<int, array{LID: string, NAME: string}>
