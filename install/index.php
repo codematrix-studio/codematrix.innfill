@@ -19,7 +19,7 @@ class codematrix_innfill extends CModule
     public $MODULE_VERSION_DATE;
     public $MODULE_NAME;
     public $MODULE_DESCRIPTION;
-        public $PARTNER_NAME = 'CodeMatrix STUDIO';
+    public $PARTNER_NAME = 'CodeMatrix STUDIO';
     public $PARTNER_URI = 'https://codematrix-studio.github.io/';
 
     /**
