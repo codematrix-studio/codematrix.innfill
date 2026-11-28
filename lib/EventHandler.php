@@ -56,7 +56,7 @@ class EventHandler
 
         $hasConfiguredMapping = false;
         foreach ($mappings as $mapping) {
-            if (isset($mapping['inn'])) {
+            if (isset($mapping['inn']) || isset($mapping['name'])) {
                 $hasConfiguredMapping = true;
                 break;
             }
