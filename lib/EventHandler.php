@@ -24,7 +24,7 @@ class EventHandler
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
-        if ($siteId === '' || !Settings::getSiteSettings($siteId)['enabled']) {
+        if ($siteId === '') {
             return;
         }
 
@@ -33,6 +33,10 @@ class EventHandler
         $path = rtrim((string) parse_url($page, PHP_URL_PATH), '/');
 
         if ($path !== '/personal/order/make' && $path !== '/order') {
+            return;
+        }
+
+        if (!Settings::getSiteSettings($siteId)['enabled']) {
             return;
         }
 
