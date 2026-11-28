@@ -6,9 +6,9 @@ namespace CodeMatrix\InnFill\Controller;
 
 use Bitrix\Main\Engine\ActionFilter;
 use Bitrix\Main\Engine\Controller;
+use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Web\HttpClient;
 use Bitrix\Main\Web\Json;
-use Bitrix\Main\Web\JsonException;
 use CodeMatrix\InnFill\Settings;
 
 /**
@@ -86,7 +86,7 @@ class Dadata extends Controller
             }
 
             $data = Json::decode($response);
-        } catch (JsonException $exception) {
+        } catch (ArgumentException $exception) {
             return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
         } catch (\Throwable $exception) {
             return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
