@@ -285,7 +285,6 @@ BX.ready(function () {
                     this.removeSuggestions(input);
                     this.fillOrderFields(company, input, form, mapping, 'name');
                     input.value = company.name;
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
                     input.dispatchEvent(new Event('change', { bubbles: true }));
                     this.setHint(input, '✓ Выбрана организация: ' + company.name, '#2e7d32');
                 });
@@ -368,7 +367,9 @@ BX.ready(function () {
                 }
 
                 field.value = companyData[fieldName];
-                field.dispatchEvent(new Event('input', { bubbles: true }));
+                if (!(sourceFieldName === 'name' && fieldName === 'inn')) {
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                }
                 field.dispatchEvent(new Event('change', { bubbles: true }));
             });
         }
