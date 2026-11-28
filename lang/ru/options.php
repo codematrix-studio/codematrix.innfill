@@ -11,6 +11,10 @@ $MESS['CODEMATRIX_INNFILL_API_KEY_HINT'] = 'Ключ хранится отдел
 $MESS['CODEMATRIX_INNFILL_CLEAR_API_KEY'] = 'Удалить ключ для этого сайта (не использовать общий ключ)';
 $MESS['CODEMATRIX_INNFILL_DADATA_HINT'] = 'Для работы модуля необходим API-ключ сервиса <a href="https://dadata.ru/api/find-party/" target="_blank" rel="noopener noreferrer">DaData</a>.';
 $MESS['CODEMATRIX_INNFILL_SETTINGS_INTRO'] = 'Настройки применяются отдельно к каждому сайту и типу плательщика. Привязка реквизитов выполняется по ID свойств заказа.';
+$MESS['CODEMATRIX_INNFILL_SITE_SETTINGS'] = 'Выбор сайта';
+$MESS['CODEMATRIX_INNFILL_API_SETTINGS'] = 'Параметры автозаполнения';
+$MESS['CODEMATRIX_INNFILL_ORDER_SETTINGS'] = 'Настройки заказа';
+$MESS['CODEMATRIX_INNFILL_MAPPING_SETTINGS'] = 'Сопоставление реквизитов с полями заказа';
 $MESS['CODEMATRIX_INNFILL_SITE'] = 'Сайт';
 $MESS['CODEMATRIX_INNFILL_PERSON_TYPE'] = 'Тип плательщика';
 $MESS['CODEMATRIX_INNFILL_PROPERTY_NOT_SELECTED'] = 'Не выбрано';
