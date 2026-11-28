@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-$MESS['CODEMATRIX_INNFILL_TAB_SETTINGS'] = 'Настройки';
 $MESS['CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'] = 'Настройки автозаполнения реквизитов DaData';
 $MESS['CODEMATRIX_INNFILL_OPT_ENABLED'] = 'Включить автозаполнение для выбранного сайта';
 $MESS['CODEMATRIX_INNFILL_OPT_API_KEY'] = 'API-ключ DaData';
