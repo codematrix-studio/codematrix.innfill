@@ -20,7 +20,7 @@ BX.ready(function () {
 
             document.addEventListener('input', (event) => {
                 const input = event.target;
-                if (!(input instanceof HTMLInputElement)) {
+                if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
                     return;
                 }
 
@@ -96,7 +96,7 @@ BX.ready(function () {
             document.querySelectorAll('form').forEach((form) => {
                 Object.values(mappings).forEach((mapping) => {
                     const input = this.getPropertyField(form, mapping.inn);
-                    if (input instanceof HTMLInputElement) {
+                    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
                         this.ensureHint(input);
                     }
 
@@ -139,35 +139,49 @@ BX.ready(function () {
         },
 
         invalidateFormRequests: function (form) {
-            const propertyIds = new Set(
-                Object.values(mappings)
-                    .map((mapping) => mapping.inn)
-                    .filter(Boolean)
-            );
+            Object.values(mappings).forEach((mapping) => {
+                [
+                    { propertyId: mapping.inn, type: 'inn' },
+                    { propertyId: mapping.name, type: 'name' }
+                ].forEach(({ propertyId, type }) => {
+                    if (!propertyId) {
+                        return;
+                    }
 
-            propertyIds.forEach((propertyId) => {
-                const input = this.getPropertyField(form, propertyId);
-                if (!input) {
-                    return;
-                }
+                    const input = this.getPropertyField(form, propertyId);
+                    if (!input) {
+                        return;
+                    }
 
-                const timer = this.timers.get(input);
-                if (timer) {
-                    clearTimeout(timer);
-                    this.timers.delete(input);
-                }
+                    const timerMap = type === 'inn' ? this.timers : this.nameTimers;
+                    const requestMap = type === 'inn' ? this.requests : this.nameRequests;
+                    const timer = timerMap.get(input);
 
-                this.requests.set(input, (this.requests.get(input) || 0) + 1);
-                this.lastValues.delete(input);
-                input.style.opacity = '1';
-                this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
+                    if (timer) {
+                        clearTimeout(timer);
+                        timerMap.delete(input);
+                    }
+
+                    requestMap.set(input, (requestMap.get(input) || 0) + 1);
+                    input.style.opacity = '1';
+
+                    if (type === 'inn') {
+                        this.lastValues.delete(input);
+                        this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
+                    } else {
+                        this.removeSuggestions(input);
+                        this.setNameHint(input, 'Начните вводить название организации и выберите подходящий вариант.');
+                    }
+                });
             });
         },
 
         getFormMapping: function (form) {
             const personTypeId = this.getPersonTypeId(form);
-            if (personTypeId && Object.prototype.hasOwnProperty.call(mappings, personTypeId)) {
-                return mappings[personTypeId];
+            if (personTypeId) {
+                return Object.prototype.hasOwnProperty.call(mappings, personTypeId)
+                    ? mappings[personTypeId]
+                    : null;
             }
 
             const availableTypes = Object.keys(mappings);
