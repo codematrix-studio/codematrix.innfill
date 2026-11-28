@@ -123,12 +123,20 @@ BX.ready(function () {
             BX.ajax.runAction('codematrix:innfill.Dadata.findByInn', {
                 data: { inn: inn }
             }).then((response) => {
-                if (this.requests.get(innInput) !== requestId
-                    || innInput.value.replace(/\D/g, '') !== inn) {
+                if (this.requests.get(innInput) !== requestId) {
                     return;
                 }
 
                 innInput.style.opacity = '1';
+
+                // Не заполняем форму устаревшей картой полей после смены типа плательщика
+                // или перерисовки формы оформления заказа.
+                if (innInput.value.replace(/\D/g, '') !== inn
+                    || !form.contains(innInput)
+                    || this.getFormMapping(form) !== mapping
+                    || !this.isInnField(innInput, form, mapping)) {
+                    return;
+                }
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping);
