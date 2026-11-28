@@ -16,6 +16,12 @@ if (!Loader::includeModule($moduleId)) {
     return;
 }
 
+if ($APPLICATION->GetGroupRight($moduleId) < 'W') {
+    $APPLICATION->AuthForm(Loc::getMessage('ACCESS_DENIED'));
+
+    return;
+}
+
 if (!Loader::includeModule('sale')) {
     ShowError(Loc::getMessage('CODEMATRIX_INNFILL_SALE_MODULE_REQUIRED'));
 
