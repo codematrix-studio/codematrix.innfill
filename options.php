@@ -320,6 +320,11 @@ if ($errorMessage !== '') {
     .cm-innfill-api-key-saved {
         background-color: #f1f3f5 !important;
     }
+
+    .cm-innfill-api-key-saved::placeholder {
+        color: #495057;
+        opacity: 1;
+    }
 </style>
 <script>
     (function () {
