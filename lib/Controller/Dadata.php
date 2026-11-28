@@ -92,12 +92,19 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
         }
 
-        $item = $data['suggestions'][0] ?? null;
+        if (!is_array($data)) {
+            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
+        }
+
+        $suggestions = $data['suggestions'] ?? [];
+        $item = is_array($suggestions) ? ($suggestions[0] ?? null) : null;
+
         if (!is_array($item)) {
             return ['status' => 'not_found'];
         }
 
-        $company = $item['data'] ?? [];
+        $company = is_array($item['data'] ?? null) ? $item['data'] : [];
+        $address = is_array($company['address'] ?? null) ? $company['address'] : [];
 
         return [
             'status' => 'ok',
@@ -106,7 +113,7 @@ class Dadata extends Controller
                 'inn' => (string) ($company['inn'] ?? ''),
                 'kpp' => (string) ($company['kpp'] ?? ''),
                 'ogrn' => (string) ($company['ogrn'] ?? ''),
-                'address' => (string) ($company['address']['unrestricted_value'] ?? ''),
+                'address' => (string) ($address['unrestricted_value'] ?? ''),
             ],
         ];
     }
