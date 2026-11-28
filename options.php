@@ -159,6 +159,7 @@ if ($errorMessage !== '') {
                     <input type="password" name="api_key" value="" size="50" autocomplete="new-password"
                         placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>">
                     <div class="adm-info-message"><?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?></div>
+                    <div class="adm-info-message"><?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?></div>
                     <label>
                         <input type="checkbox" name="clear_api_key" value="Y">
                         <?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?>
