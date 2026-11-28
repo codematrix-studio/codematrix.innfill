@@ -171,10 +171,10 @@ if ($errorMessage !== '') {
                 <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_ENABLED') ?></div>
             </div>
             <div class="ui-form-content">
+                <input type="hidden" name="enabled" value="N">
                 <label class="ui-ctl ui-ctl-checkbox">
                     <input type="checkbox" class="ui-ctl-element" name="enabled" value="Y" <?= $siteSettings['enabled'] ? 'checked' : '' ?>>
                 </label>
-                <input type="hidden" name="enabled" value="N">
             </div>
         </div>
 
