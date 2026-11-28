@@ -32,6 +32,8 @@ BX.ready(function () {
                     return;
                 }
 
+                this.ensureHint(input);
+
                 const inn = input.value.replace(/\D/g, '');
                 const previousTimer = this.timers.get(input);
                 if (previousTimer) {
@@ -261,8 +263,7 @@ BX.ready(function () {
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 field.dispatchEvent(new Event('change', { bubbles: true }));
             });
-        },
-
+        }
     };
 
     CodeMatrixInnFill.init();
