@@ -3,6 +3,7 @@
 use Bitrix\Main\HttpApplication;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\UI\Extension;
 use CodeMatrix\InnFill\Settings;
 
 Loc::loadMessages(__FILE__);
@@ -106,7 +107,7 @@ $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : 
 $currentMapping = $personTypeId > 0 ? Settings::getMapping($siteId, $personTypeId) : [];
 
 $APPLICATION->SetTitle(Loc::getMessage('CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'));
-$APPLICATION->SetAdditionalCSS('/bitrix/modules/' . $moduleId . '/admin/css/options.css');
+Extension::load('ui.layout-form');
 
 if ($errorMessage !== '') {
     CAdminMessage::ShowMessage([
@@ -126,140 +127,158 @@ if ($errorMessage !== '') {
     ]);
 }
 ?>
-<div class="cm-innfill-settings">
-    <div class="adm-info-message">
-        <?= Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_INTRO') ?>
-    </div>
-
-    <?php if ($sites === []): ?>
-        <div class="adm-info-message adm-info-message-red">
-            <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_SITES') ?>
-        </div>
-    <?php else: ?>
-        <section class="cm-innfill-section">
-            <h3 class="cm-innfill-section__title"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE_SETTINGS') ?></h3>
-            <form method="get" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>">
-                <input type="hidden" name="mid" value="<?= htmlspecialcharsbx($moduleId) ?>">
-                <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
-                <div class="cm-innfill-row">
-                    <label class="cm-innfill-row__label" for="cm-innfill-site"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE') ?></label>
-                    <div class="cm-innfill-row__control">
-                        <select id="cm-innfill-site" name="site_id" onchange="this.form.submit()">
-                            <?php foreach ($sites as $site): ?>
-                                <option value="<?= htmlspecialcharsbx($site['LID']) ?>" <?= $site['LID'] === $siteId ? 'selected' : '' ?>>
-                                    <?= htmlspecialcharsbx($site['NAME'] . ' (' . $site['LID'] . ')') ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-            </form>
-        </section>
-
-        <section class="cm-innfill-section">
-            <h3 class="cm-innfill-section__title"><?= Loc::getMessage('CODEMATRIX_INNFILL_API_SETTINGS') ?></h3>
-            <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>">
-                <?= bitrix_sessid_post() ?>
-                <input type="hidden" name="action" value="save_site">
-                <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
-                <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
-
-                <div class="cm-innfill-row">
-                    <div class="cm-innfill-row__label"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_ENABLED') ?></div>
-                    <div class="cm-innfill-row__control">
-                        <input type="hidden" name="enabled" value="N">
-                        <input type="checkbox" id="cm-innfill-enabled" name="enabled" value="Y" <?= $siteSettings['enabled'] ? 'checked' : '' ?>>
-                    </div>
-                </div>
-
-                <div class="cm-innfill-row">
-                    <label class="cm-innfill-row__label" for="cm-innfill-api-key"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_API_KEY') ?></label>
-                    <div class="cm-innfill-row__control">
-                        <input
-                            class="cm-innfill-control"
-                            type="password"
-                            id="cm-innfill-api-key"
-                            name="api_key"
-                            value=""
-                            autocomplete="new-password"
-                            placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>"
-                        >
-                        <div class="adm-info-message cm-innfill-help">
-                            <?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?><br>
-                            <?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?>
-                        </div>
-                        <div class="cm-innfill-clear-key">
-                            <label>
-                                <input type="checkbox" name="clear_api_key" value="Y">
-                                <?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="cm-innfill-actions">
-                    <input type="submit" value="<?= Loc::getMessage('MAIN_SAVE') ?>" class="adm-btn-save">
-                </div>
-            </form>
-        </section>
-
-        <hr class="cm-innfill-separator">
-
-        <section class="cm-innfill-section">
-            <h3 class="cm-innfill-section__title"><?= Loc::getMessage('CODEMATRIX_INNFILL_ORDER_SETTINGS') ?></h3>
-            <form method="get" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>">
-                <input type="hidden" name="mid" value="<?= htmlspecialcharsbx($moduleId) ?>">
-                <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
-                <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
-                <div class="cm-innfill-row">
-                    <label class="cm-innfill-row__label" for="cm-innfill-person-type"><?= Loc::getMessage('CODEMATRIX_INNFILL_PERSON_TYPE') ?></label>
-                    <div class="cm-innfill-row__control">
-                        <select id="cm-innfill-person-type" name="person_type_id" onchange="this.form.submit()">
-                            <?php foreach ($personTypes as $personType): ?>
-                                <option value="<?= (int) $personType['ID'] ?>" <?= (int) $personType['ID'] === $personTypeId ? 'selected' : '' ?>>
-                                    <?= htmlspecialcharsbx($personType['NAME'] . ' (ID: ' . $personType['ID'] . ')') ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-            </form>
-        </section>
-
-        <?php if ($personTypeId > 0): ?>
-            <section class="cm-innfill-section">
-                <h3 class="cm-innfill-section__title"><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
-                <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>">
-                    <?= bitrix_sessid_post() ?>
-                    <input type="hidden" name="action" value="save_mapping">
-                    <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
-                    <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
-
-                    <?php foreach (Settings::MAPPING_FIELDS as $field => $label): ?>
-                        <div class="cm-innfill-row">
-                            <label class="cm-innfill-row__label" for="cm-innfill-map-<?= htmlspecialcharsbx($field) ?>"><?= htmlspecialcharsbx($label) ?></label>
-                            <div class="cm-innfill-row__control">
-                                <select class="cm-innfill-control" id="cm-innfill-map-<?= htmlspecialcharsbx($field) ?>" name="mapping[<?= htmlspecialcharsbx($field) ?>]">
-                                    <option value=""><?= Loc::getMessage('CODEMATRIX_INNFILL_PROPERTY_NOT_SELECTED') ?></option>
-                                    <?php foreach ($properties as $property): ?>
-                                        <option value="<?= (int) $property['ID'] ?>" <?= (int) ($currentMapping[$field] ?? 0) === (int) $property['ID'] ? 'selected' : '' ?>>
-                                            <?= htmlspecialcharsbx($property['NAME'] . ' (ID: ' . $property['ID'] . ($property['CODE'] !== '' ? ', ' . $property['CODE'] : '') . ')') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-
-                    <div class="cm-innfill-actions">
-                        <input type="submit" value="<?= Loc::getMessage('CODEMATRIX_INNFILL_SAVE_MAPPING') ?>" class="adm-btn-save">
-                    </div>
-                </form>
-            </section>
-        <?php elseif ($personTypes === []): ?>
-            <div class="adm-info-message adm-info-message-red">
-                <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_PERSON_TYPES') ?>
-            </div>
-        <?php endif; ?>
-    <?php endif; ?>
+<div class="adm-info-message">
+    <?= Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_INTRO') ?>
 </div>
+
+<?php if ($sites === []): ?>
+    <div class="adm-info-message adm-info-message-red">
+        <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_SITES') ?>
+    </div>
+<?php else: ?>
+    <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE_SETTINGS') ?></h3>
+    <form method="get" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>" class="ui-form ui-form-section">
+        <input type="hidden" name="mid" value="<?= htmlspecialcharsbx($moduleId) ?>">
+        <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
+        <div class="ui-form-row">
+            <div class="ui-form-label">
+                <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_SITE') ?></div>
+            </div>
+            <div class="ui-form-content">
+                <div class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown">
+                    <div class="ui-ctl-after ui-ctl-icon-angle"></div>
+                    <select class="ui-ctl-element" name="site_id" onchange="this.form.submit()">
+                        <?php foreach ($sites as $site): ?>
+                            <option value="<?= htmlspecialcharsbx($site['LID']) ?>" <?= $site['LID'] === $siteId ? 'selected' : '' ?>>
+                                <?= htmlspecialcharsbx($site['NAME'] . ' (' . $site['LID'] . ')') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_API_SETTINGS') ?></h3>
+    <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
+        <?= bitrix_sessid_post() ?>
+        <input type="hidden" name="action" value="save_site">
+        <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
+        <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
+
+        <div class="ui-form-row ui-form-row-middle">
+            <div class="ui-form-label">
+                <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_ENABLED') ?></div>
+            </div>
+            <div class="ui-form-content">
+                <label class="ui-ctl ui-ctl-checkbox">
+                    <input type="checkbox" class="ui-ctl-element" name="enabled" value="Y" <?= $siteSettings['enabled'] ? 'checked' : '' ?>>
+                </label>
+                <input type="hidden" name="enabled" value="N">
+            </div>
+        </div>
+
+        <div class="ui-form-row">
+            <div class="ui-form-label">
+                <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_OPT_API_KEY') ?></div>
+            </div>
+            <div class="ui-form-content">
+                <div class="ui-ctl ui-ctl-textbox ui-ctl-w50">
+                    <input
+                        type="password"
+                        class="ui-ctl-element"
+                        name="api_key"
+                        value=""
+                        autocomplete="new-password"
+                        placeholder="<?= $siteSettings['api_key'] !== '' ? Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_SAVED') : Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_EMPTY') ?>"
+                    >
+                </div>
+                <div class="adm-info-message">
+                    <?= Loc::getMessage('CODEMATRIX_INNFILL_API_KEY_HINT') ?><br>
+                    <?= Loc::getMessage('CODEMATRIX_INNFILL_DADATA_HINT') ?>
+                </div>
+                <div class="ui-form-row">
+                    <label class="ui-ctl ui-ctl-checkbox">
+                        <input type="checkbox" class="ui-ctl-element" name="clear_api_key" value="Y">
+                        <span class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_CLEAR_API_KEY') ?></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="ui-form-row">
+            <div class="ui-form-label"></div>
+            <div class="ui-form-content">
+                <input type="submit" value="<?= Loc::getMessage('MAIN_SAVE') ?>" class="adm-btn-save">
+            </div>
+        </div>
+    </form>
+
+    <hr>
+
+    <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_ORDER_SETTINGS') ?></h3>
+    <form method="get" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>" class="ui-form ui-form-section">
+        <input type="hidden" name="mid" value="<?= htmlspecialcharsbx($moduleId) ?>">
+        <input type="hidden" name="lang" value="<?= htmlspecialcharsbx(LANGUAGE_ID) ?>">
+        <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
+        <div class="ui-form-row">
+            <div class="ui-form-label">
+                <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_PERSON_TYPE') ?></div>
+            </div>
+            <div class="ui-form-content">
+                <div class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown">
+                    <div class="ui-ctl-after ui-ctl-icon-angle"></div>
+                    <select class="ui-ctl-element" name="person_type_id" onchange="this.form.submit()">
+                        <?php foreach ($personTypes as $personType): ?>
+                            <option value="<?= (int) $personType['ID'] ?>" <?= (int) $personType['ID'] === $personTypeId ? 'selected' : '' ?>>
+                                <?= htmlspecialcharsbx($personType['NAME'] . ' (ID: ' . $personType['ID'] . ')') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <?php if ($personTypeId > 0): ?>
+        <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
+        <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
+            <?= bitrix_sessid_post() ?>
+            <input type="hidden" name="action" value="save_mapping">
+            <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
+            <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
+
+            <?php foreach (Settings::MAPPING_FIELDS as $field => $label): ?>
+                <div class="ui-form-row">
+                    <div class="ui-form-label">
+                        <div class="ui-ctl-label-text"><?= htmlspecialcharsbx($label) ?></div>
+                    </div>
+                    <div class="ui-form-content">
+                        <div class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown ui-ctl-w50">
+                            <div class="ui-ctl-after ui-ctl-icon-angle"></div>
+                            <select class="ui-ctl-element" name="mapping[<?= htmlspecialcharsbx($field) ?>]">
+                                <option value=""><?= Loc::getMessage('CODEMATRIX_INNFILL_PROPERTY_NOT_SELECTED') ?></option>
+                                <?php foreach ($properties as $property): ?>
+                                    <option value="<?= (int) $property['ID'] ?>" <?= (int) ($currentMapping[$field] ?? 0) === (int) $property['ID'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialcharsbx($property['NAME'] . ' (ID: ' . $property['ID'] . ($property['CODE'] !== '' ? ', ' . $property['CODE'] : '') . ')') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <div class="ui-form-row">
+                <div class="ui-form-label"></div>
+                <div class="ui-form-content">
+                    <input type="submit" value="<?= Loc::getMessage('CODEMATRIX_INNFILL_SAVE_MAPPING') ?>" class="adm-btn-save">
+                </div>
+            </div>
+        </form>
+    <?php elseif ($personTypes === []): ?>
+        <div class="adm-info-message adm-info-message-red">
+            <?= Loc::getMessage('CODEMATRIX_INNFILL_NO_PERSON_TYPES') ?>
+        </div>
+    <?php endif; ?>
+<?php endif; ?>
