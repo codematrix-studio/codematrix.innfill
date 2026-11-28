@@ -286,7 +286,7 @@ final class Settings
         Option::set(
             self::MODULE_ID,
             'order_paths',
-            implode("\\n", array_values(array_unique($normalized))),
+            implode("\n", array_values(array_unique($normalized))),
             $siteId
         );
     }
