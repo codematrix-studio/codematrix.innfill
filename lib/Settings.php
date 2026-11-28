@@ -19,6 +19,9 @@ final class Settings
 {
     public const MODULE_ID = 'codematrix.innfill';
 
+    /** @var array<int, string> Поддерживаемые текстовые типы свойств заказа. */
+    private const SUPPORTED_PROPERTY_TYPES = ['STRING', 'TEXT', 'TEXTAREA'];
+
     /** @var array<string, string> Поля DaData, доступные для сопоставления. */
     public const MAPPING_FIELDS = [
         'inn' => 'ИНН',
@@ -127,6 +130,8 @@ final class Settings
                 '@ID' => array_values($result),
                 '=PERSON_TYPE_ID' => $personTypeId,
                 '=ACTIVE' => 'Y',
+                '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                '=MULTIPLE' => 'N',
             ],
         ])->fetchAll();
 
@@ -186,6 +191,8 @@ final class Settings
                     '@ID' => $propertyIds,
                     '=PERSON_TYPE_ID' => $personTypeId,
                     '=ACTIVE' => 'Y',
+                    '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                    '=MULTIPLE' => 'N',
                 ],
             ])->fetchAll();
 
@@ -278,6 +285,8 @@ final class Settings
             'filter' => [
                 '=PERSON_TYPE_ID' => $personTypeId,
                 '=ACTIVE' => 'Y',
+                '@TYPE' => self::SUPPORTED_PROPERTY_TYPES,
+                '=MULTIPLE' => 'N',
             ],
             'order' => ['SORT' => 'ASC', 'ID' => 'ASC'],
         ])->fetchAll();
