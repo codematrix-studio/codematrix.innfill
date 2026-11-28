@@ -109,11 +109,9 @@ final class Settings
             $siteId
         );
 
-        // Если сопоставление для этого сайта и типа плательщика ещё не
-        // сохранялось, используем автоматические предложения и на странице заказа.
-        // Явно сохранённое пустое значение не должно запускать автоподбор повторно.
+        // Если настройки ещё не сохранялись, публичная часть использует автоподбор.
         if ($value === null) {
-            return self::suggestMapping($personTypeId);
+            return $includeSuggestions ? self::suggestMapping($personTypeId) : [];
         }
 
         $mapping = [];
@@ -121,7 +119,7 @@ final class Settings
             try {
                 $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
                 $mapping = is_array($decoded) ? $decoded : [];
-            } catch (\\JsonException $exception) {
+            } catch (\JsonException $exception) {
                 $mapping = [];
             }
         }
