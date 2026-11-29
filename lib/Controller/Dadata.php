@@ -131,25 +131,25 @@ class Dadata extends Controller
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
         if ($siteId === '') {
-            return ['status' => 'error', 'message' => 'Не удалось определить сайт'];
+            return self::error('SITE_NOT_DETECTED');
         }
 
         if ($this->isRateLimitExceeded($siteId)) {
             return [
                 'status' => 'error',
                 'code' => 'rate_limit',
-                'message' => 'Слишком много запросов. Подождите минуту и попробуйте снова',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
             ];
         }
 
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
-            return ['status' => 'error', 'message' => 'Автозаполнение отключено для этого сайта'];
+            return self::error('DISABLED');
         }
 
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
-            return ['status' => 'error', 'message' => 'API-ключ DaData не настроен для этого сайта'];
+            return self::error('API_KEY_NOT_CONFIGURED');
         }
 
         $httpClient = new HttpClient([
@@ -170,15 +170,15 @@ class Dadata extends Controller
             if ($response === false || $status < 200 || $status >= 300) {
                 return [
                     'status' => 'error',
-                    'message' => DadataResponse::getHttpErrorMessage($status),
+                    'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_' . DadataResponse::getHttpErrorCode($status)),
                 ];
             }
 
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
-            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
+            return self::error('INVALID_RESPONSE');
         } catch (\Throwable $exception) {
-            return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
+            return self::error('REQUEST_FAILED');
         }
 
         return self::localizeResponse(DadataResponse::normalizeSuggestions($data));
