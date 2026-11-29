@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/InnValidator.php';
 
-use CodeMatrix\\InnFill\\InnValidator;
+use CodeMatrix\InnFill\InnValidator;
 
 $tests = [
     'valid legal entity INN' => ['7707083893', true],
