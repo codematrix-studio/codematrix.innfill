@@ -99,7 +99,7 @@ class Dadata extends Controller
             if ($response === false || $status < 200 || $status >= 300) {
                 return [
                     'status' => 'error',
-                    'message' => $this->getHttpErrorMessage($status),
+                    'message' => DadataResponse::getHttpErrorMessage($status),
                 ];
             }
 
@@ -221,23 +221,5 @@ class Dadata extends Controller
         return false;
     }
 
-    /**
-     * Возвращает безопасное для пользователя описание HTTP-ошибки.
-     */
-    private function getHttpErrorMessage(int $status): string
-    {
-        if ($status === 401 || $status === 403) {
-            return 'DaData отклонила API-ключ. Проверьте настройки модуля';
-        }
 
-        if ($status === 429) {
-            return 'Превышен лимит запросов DaData. Повторите попытку позже';
-        }
-
-        if ($status >= 500) {
-            return 'Сервис DaData временно недоступен';
-        }
-
-        return 'Ошибка при обращении к DaData';
-    }
 }
