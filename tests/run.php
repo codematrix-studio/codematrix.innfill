@@ -19,6 +19,10 @@ $tests = [
     'too long' => ['77070838931', false],
     'unsupported length' => ['12345678901', false],
     'non-numeric value' => ['abcdefghij', false],
+    'letters mixed with valid INN are rejected' => ['abc7707083893xyz', false],
+    'punctuation mixed with valid INN is rejected' => ['7707-083893', false],
+    'leading whitespace is rejected' => [' 7707083893', false],
+    'trailing whitespace is rejected' => ['7707083893 ', false],
     'empty value' => ['', false],
 ];
 
@@ -45,12 +49,12 @@ foreach ($languageFiles as $name => $path) {
 foreach ($tests as $name => [$inn, $expected]) {
     $actual = InnValidator::isValid($inn);
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
 }
 
 if ($failed > 0) {
@@ -113,7 +117,6 @@ $responseTests = [
         ]]],
     ],
 ];
-
 
 
 $mappingTests = [
@@ -182,12 +185,12 @@ foreach ($mappingTests as $name => [$actual, $expected]) {
     }
 
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
 }
 
 $httpErrorTests = [
@@ -202,26 +205,26 @@ $httpErrorTests = [
 foreach ($httpErrorTests as $name => [$status, $expected]) {
     $actual = DadataResponse::getHttpErrorCode($status);
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, $expected, $actual));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, $expected, $actual));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
 }
 
 foreach ($responseTests as $name => [$actual, $expected]) {
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
 }
 
 if ($failed > 0) {
     exit(1);
 }
 
-fwrite(STDOUT, sprintf("All %d tests passed.\n", count($languageFiles) + count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
+fwrite(STDOUT, sprintf("All %d tests passed.\\n", count($languageFiles) + count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
