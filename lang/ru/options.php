@@ -33,3 +33,9 @@ $MESS['CODEMATRIX_INNFILL_PERSON_TYPE_UNAVAILABLE'] = 'Выбранный тип
 $MESS['CODEMATRIX_INNFILL_ORDER_PATHS'] = 'Пути оформления заказа';
 $MESS['CODEMATRIX_INNFILL_ORDER_PATHS_HINT'] = 'Укажите по одному пути на строку, например /personal/order/make и /order. Путь должен начинаться с /. Параметры запроса, маски и фрагменты не поддерживаются. Пустой список отключает подключение скрипта на страницах оформления заказа.';
 $MESS['CODEMATRIX_INNFILL_MAPPING_HINT'] = 'Укажите сопоставление вручную, если хотите управлять заполнением реквизитов. Если поле не настроено, в публичной форме оформления заказа модуль попробует подобрать подходящее свойство автоматически.';
+
+$MESS['CODEMATRIX_INNFILL_FIELD_INN'] = 'ИНН';
+$MESS['CODEMATRIX_INNFILL_FIELD_NAME'] = 'Название организации';
+$MESS['CODEMATRIX_INNFILL_FIELD_KPP'] = 'КПП';
+$MESS['CODEMATRIX_INNFILL_FIELD_OGRN'] = 'ОГРН';
+$MESS['CODEMATRIX_INNFILL_FIELD_ADDRESS'] = 'Юридический адрес';
