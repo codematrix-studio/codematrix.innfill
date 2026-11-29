@@ -91,6 +91,7 @@
                     // ранее введённый вручную ИНН не должен блокировать автокомплит.
                     if (innField) {
                         this.manuallyEditedFields.delete(innField);
+                        this.setHint(innField, messages.innIntro);
                         // Повторный ввод того же ИНН после ручной правки названия
                         // должен запускать поиск, а не отсеиваться кешем lastValues.
                         this.lastValues.delete(innField);
@@ -528,12 +529,26 @@
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
-                    this.setHint(innInput, (messages.innFilled || '✓ Реквизиты заполнены: #NAME#').replace('#NAME#', response.data.data.name), '#2e7d32');
+                    const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
+                        .replace('#NAME#', response.data.data.name);
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    this.setHint(innInput, selectedMessage, '#2e7d32');
+                    if (nameInput) {
+                        this.setNameHint(nameInput, selectedMessage, '#2e7d32');
+                    }
                 } else if (response.data && response.data.status === 'not_found') {
                     this.setHint(innInput, messages.innNotFound, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.innNotFound, '#d32f2f');
+                    }
                 } else if (response.data && response.data.message) {
                     this.lastValues.delete(innInput);
                     this.setHint(innInput, response.data.message, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.searchFailed, '#d32f2f');
+                    }
                 }
             }).catch(() => {
                 if (this.requests.get(innInput) === requestId
@@ -544,6 +559,10 @@
                     this.lastValues.delete(innInput);
                     innInput.style.opacity = '1';
                     this.setHint(innInput, messages.dataFailed, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.dataFailed, '#d32f2f');
+                    }
                 }
             });
         },
