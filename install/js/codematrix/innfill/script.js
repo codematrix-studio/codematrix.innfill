@@ -74,9 +74,21 @@
                 }
 
                 if (this.isNameField(input, form, mapping)) {
+                    // Новый ввод названия отменяет незавершённый поиск по ИНН:
+                    // его ответ уже не должен менять выбранную пользователем организацию.
+                    const innField = this.getPropertyField(form, mapping.inn);
+                    if (innField) {
+                        const innTimer = this.timers.get(innField);
+                        if (innTimer) {
+                            clearTimeout(innTimer);
+                            this.timers.delete(innField);
+                        }
+                        this.requests.set(innField, (this.requests.get(innField) || 0) + 1);
+                        innField.style.opacity = '1';
+                    }
+
                     // Новый поиск по названию снова разрешает заполнить ИНН:
                     // ранее введённый вручную ИНН не должен блокировать автокомплит.
-                    const innField = this.getPropertyField(form, mapping.inn);
                     if (innField) {
                         this.manuallyEditedFields.delete(innField);
                         // Повторный ввод того же ИНН после ручной правки названия
@@ -92,9 +104,22 @@
                     return;
                 }
 
+                // Новый ввод ИНН отменяет поиск по названию и его подсказки:
+                // ответы от предыдущего запроса не должны предлагать другую компанию.
+                const nameField = this.getPropertyField(form, mapping.name);
+                if (nameField) {
+                    const nameTimer = this.nameTimers.get(nameField);
+                    if (nameTimer) {
+                        clearTimeout(nameTimer);
+                        this.nameTimers.delete(nameField);
+                    }
+                    this.nameRequests.set(nameField, (this.nameRequests.get(nameField) || 0) + 1);
+                    this.removeSuggestions(nameField);
+                    this.setNameHint(nameField, messages.nameIntro);
+                }
+
                 // Новый поиск по ИНН снова разрешает заполнить название организации.
                 // Остальные вручную изменённые реквизиты сохраняем.
-                const nameField = this.getPropertyField(form, mapping.name);
                 if (nameField) {
                     this.manuallyEditedFields.delete(nameField);
                 }
@@ -408,8 +433,25 @@
                     event.preventDefault();
                 });
                 option.addEventListener('click', () => {
+                    if (!form.contains(input) || this.getFormMapping(form) !== mapping) {
+                        return;
+                    }
+
                     this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
                     this.removeSuggestions(input);
+
+                    // Явный выбор организации отменяет любой незавершённый поиск по ИНН.
+                    const innInput = this.getPropertyField(form, mapping.inn);
+                    if (innInput) {
+                        const innTimer = this.timers.get(innInput);
+                        if (innTimer) {
+                            clearTimeout(innTimer);
+                            this.timers.delete(innInput);
+                        }
+                        this.requests.set(innInput, (this.requests.get(innInput) || 0) + 1);
+                        innInput.style.opacity = '1';
+                        this.lastValues.delete(innInput);
+                    }
 
                     // Явный выбор организации подтверждает, что реквизиты должны
                     // соответствовать именно ей. Снимаем защиту ручного ввода
@@ -431,7 +473,6 @@
 
                     // Подсказка под ИНН также должна отражать выбранную организацию,
                     // а не результат предыдущего поиска по ИНН.
-                    const innInput = this.getPropertyField(form, mapping.inn);
                     if (innInput) {
                         this.setHint(innInput, selectedMessage, '#2e7d32');
                     }
@@ -509,7 +550,8 @@
 
         fillOrderFields: function (companyData, sourceInput, form, mapping, sourceFieldName) {
             Object.keys(mapping).forEach((fieldName) => {
-                if (fieldName === sourceFieldName || !companyData[fieldName]) {
+                if (fieldName === sourceFieldName
+                    || !Object.prototype.hasOwnProperty.call(companyData, fieldName)) {
                     return;
                 }
 
@@ -518,7 +560,12 @@
                     return;
                 }
 
-                field.value = companyData[fieldName];
+                // Пустое значение из DaData тоже значимо: при смене компании
+                // очищаем реквизит предыдущей организации, если новый ответ его не содержит.
+                const value = companyData[fieldName] === null || companyData[fieldName] === undefined
+                    ? ''
+                    : String(companyData[fieldName]);
+                field.value = value;
                 if (!(sourceFieldName === 'name' && fieldName === 'inn')) {
                     field.dispatchEvent(new Event('input', { bubbles: true }));
                 }
