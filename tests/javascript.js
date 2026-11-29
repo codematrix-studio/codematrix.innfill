@@ -303,6 +303,34 @@ assert.equal(selectedInnInput.value, '7707083893', 'selection should populate IN
 assert.equal(selectedAddressInput.value, 'Москва', 'selection should populate address');
 assert.equal(selectedKppInput.value, '770701001', 'selection should populate KPP');
 
+// Повторный явный выбор другой организации должен обновить все реквизиты,
+// даже если КПП ранее редактировался вручную, и обновить подсказки обоих полей.
+api.manuallyEditedFields.add(selectedKppInput);
+selectedNameInput.lastHint = '✓ Выбрана организация: АО "ТБАНК"';
+selectedInnInput.lastHint = '✓ Реквизиты заполнены: АО "ТБАНК"';
+api.setNameHint = (input, message) => {
+    input.lastHint = message;
+};
+api.setHint = (input, message) => {
+    input.lastHint = message;
+};
+api.renderSuggestions(selectedNameInput, form, mapping, [{
+    name: 'ООО Новая организация',
+    inn: '500100732259',
+    address: 'Санкт-Петербург',
+    kpp: '780101001'
+}]);
+const secondSuggestionsList = suggestionsParent.querySelector('.cm-innfill-suggestions');
+assert.ok(secondSuggestionsList, 'new company suggestions should be rendered');
+secondSuggestionsList.children[0].listeners.click({
+    preventDefault() {}
+});
+assert.equal(selectedNameInput.value, 'ООО Новая организация', 'new selection should replace company name');
+assert.equal(selectedInnInput.value, '500100732259', 'new selection should replace INN');
+assert.equal(selectedKppInput.value, '780101001', 'explicit selection should replace previously edited KPP');
+assert.match(selectedNameInput.lastHint, /ООО Новая организация/, 'name hint should show the newly selected company');
+assert.match(selectedInnInput.lastHint, /ООО Новая организация/, 'INN hint should show the newly selected company');
+
 // Повторный поиск по ИНН должен снова разрешать заполнение названия,
 // даже если пользователь ранее редактировал его вручную.
 const manuallyEditedName = selectedNameInput;
