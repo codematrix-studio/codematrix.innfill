@@ -25,7 +25,7 @@ if (!Loader::includeModule($moduleId)) {
 Loader::registerNamespace('CodeMatrix\\InnFill', __DIR__ . '/lib');
 
 if (!class_exists(Settings::class)) {
-    ShowError('Не удалось загрузить класс настроек модуля. Проверьте наличие файла lib/Settings.php.');
+    ShowError(Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_CLASS_NOT_FOUND'));
 
     return;
 }
@@ -50,7 +50,7 @@ $siteId = (string) ($request->getPost('site_id') ?: $request->getQuery('site_id'
 
 if (!in_array($siteId, $siteIds, true)) {
     if ($isPost) {
-        $errorMessage = 'Выбранный сайт недоступен. Обновите страницу и повторите действие.';
+        $errorMessage = Loc::getMessage('CODEMATRIX_INNFILL_SITE_UNAVAILABLE');
         $siteId = '';
     } else {
         $siteId = (string) ($siteIds[0] ?? '');
@@ -66,7 +66,7 @@ if (!in_array($personTypeId, $personTypeIds, true)) {
         $personTypeId = 0;
 
         if ($request->getPost('action') === 'save_mapping' && $errorMessage === '') {
-            $errorMessage = 'Выбранный тип плательщика недоступен для этого сайта. Обновите страницу и повторите действие.';
+            $errorMessage = Loc::getMessage('CODEMATRIX_INNFILL_PERSON_TYPE_UNAVAILABLE');
         }
     } else {
         $personTypeId = (int) ($personTypeIds[0] ?? 0);
@@ -121,6 +121,13 @@ $orderPaths = $siteId !== '' ? Settings::getOrderPaths($siteId) : [];
 
 $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : [];
 $currentMapping = $personTypeId > 0 ? Settings::getMappingForAdmin($siteId, $personTypeId) : [];
+$mappingLabels = [
+    'inn' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_INN'),
+    'name' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_NAME'),
+    'kpp' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_KPP'),
+    'ogrn' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_OGRN'),
+    'address' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_ADDRESS'),
+];
 
 $APPLICATION->SetTitle(Loc::getMessage('CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'));
 Extension::load('ui.layout-form');
@@ -196,16 +203,14 @@ if ($errorMessage !== '') {
 
         <div class="ui-form-row">
             <div class="ui-form-label">
-                <div class="ui-ctl-label-text">Пути оформления заказа</div>
+                <div class="ui-ctl-label-text"><?= Loc::getMessage('CODEMATRIX_INNFILL_ORDER_PATHS') ?></div>
             </div>
             <div class="ui-form-content">
                 <div class="ui-ctl ui-ctl-textarea ui-ctl-w50">
                     <textarea class="ui-ctl-element" name="order_paths" rows="4"><?= htmlspecialcharsbx(implode("\n", $orderPaths)) ?></textarea>
                 </div>
                 <div class="adm-info-message">
-                    Укажите по одному пути на строку, например /personal/order/make и /order.
-                    Путь должен начинаться с /. Параметры запроса, маски и фрагменты не поддерживаются.
-                    Пустой список отключает подключение скрипта на страницах оформления заказа.
+                    <?= Loc::getMessage('CODEMATRIX_INNFILL_ORDER_PATHS_HINT') ?>
                 </div>
             </div>
         </div>
@@ -275,14 +280,14 @@ if ($errorMessage !== '') {
 
     <?php if ($personTypeId > 0): ?>
         <h3><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_SETTINGS') ?></h3>
-        <div class="adm-info-message">Укажите сопоставление вручную, если хотите управлять заполнением реквизитов. Если поле не настроено, в публичной форме оформления заказа модуль попробует подобрать подходящее свойство автоматически.</div>
+        <div class="adm-info-message"><?= Loc::getMessage('CODEMATRIX_INNFILL_MAPPING_HINT') ?></div>
         <form method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?mid=<?= urlencode($moduleId) ?>&lang=<?= urlencode(LANGUAGE_ID) ?>" class="ui-form ui-form-section">
             <?= bitrix_sessid_post() ?>
             <input type="hidden" name="action" value="save_mapping">
             <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
             <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
 
-            <?php foreach (Settings::MAPPING_FIELDS as $field => $label): ?>
+            <?php foreach ($mappingLabels as $field => $label): ?>
                 <div class="ui-form-row">
                     <div class="ui-form-label">
                         <div class="ui-ctl-label-text"><?= htmlspecialcharsbx($label) ?></div>

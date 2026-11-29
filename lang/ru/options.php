@@ -26,3 +26,16 @@ $MESS['CODEMATRIX_INNFILL_NO_SITES'] = 'В системе нет активны�
 $MESS['CODEMATRIX_INNFILL_NO_PERSON_TYPES'] = 'Для выбранного сайта не настроены активные типы плательщиков.';
 $MESS['CODEMATRIX_INNFILL_MODULE_NOT_INSTALLED'] = 'Модуль не установлен.';
 $MESS['CODEMATRIX_INNFILL_SALE_MODULE_REQUIRED'] = 'Для настройки и работы модуля необходимо установить модуль интернет-магазина Sale.';
+
+$MESS['CODEMATRIX_INNFILL_SETTINGS_CLASS_NOT_FOUND'] = 'Не удалось загрузить класс настроек модуля. Проверьте наличие файла lib/Settings.php.';
+$MESS['CODEMATRIX_INNFILL_SITE_UNAVAILABLE'] = 'Выбранный сайт недоступен. Обновите страницу и повторите действие.';
+$MESS['CODEMATRIX_INNFILL_PERSON_TYPE_UNAVAILABLE'] = 'Выбранный тип плательщика недоступен для этого сайта. Обновите страницу и повторите действие.';
+$MESS['CODEMATRIX_INNFILL_ORDER_PATHS'] = 'Пути оформления заказа';
+$MESS['CODEMATRIX_INNFILL_ORDER_PATHS_HINT'] = 'Укажите по одному пути на строку, например /personal/order/make и /order. Путь должен начинаться с /. Параметры запроса, маски и фрагменты не поддерживаются. Пустой список отключает подключение скрипта на страницах оформления заказа.';
+$MESS['CODEMATRIX_INNFILL_MAPPING_HINT'] = 'Укажите сопоставление вручную, если хотите управлять заполнением реквизитов. Если поле не настроено, в публичной форме оформления заказа модуль попробует подобрать подходящее свойство автоматически.';
+
+$MESS['CODEMATRIX_INNFILL_FIELD_INN'] = 'ИНН';
+$MESS['CODEMATRIX_INNFILL_FIELD_NAME'] = 'Название организации';
+$MESS['CODEMATRIX_INNFILL_FIELD_KPP'] = 'КПП';
+$MESS['CODEMATRIX_INNFILL_FIELD_OGRN'] = 'ОГРН';
+$MESS['CODEMATRIX_INNFILL_FIELD_ADDRESS'] = 'Юридический адрес';

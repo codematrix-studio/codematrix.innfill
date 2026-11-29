@@ -23,6 +23,9 @@ jobs:
         run: |
           find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
 
+      - name: Запустить автоматические тесты ИНН
+        run: php tests/run.php
+
       - name: Проверить синтаксис JavaScript
         run: |
           node --check install/js/codematrix/innfill/script.js

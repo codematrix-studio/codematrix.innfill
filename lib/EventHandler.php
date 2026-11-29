@@ -7,7 +7,10 @@ namespace CodeMatrix\InnFill;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Page\Asset;
 use Bitrix\Main\Page\AssetLocation;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Context;
+
+Loc::loadMessages(__FILE__);
 
 /**
  * Обработчики событий модуля.
@@ -68,7 +71,27 @@ class EventHandler
         $asset->addJs('/bitrix/js/codematrix/innfill/script.js');
 
         $configuration = json_encode(
-            ['siteId' => $siteId, 'mappings' => $mappings],
+            [
+                'siteId' => $siteId,
+                'mappings' => $mappings,
+                'messages' => [
+                    'innIntro' => Loc::getMessage('CODEMATRIX_INNFILL_JS_INN_INTRO'),
+                    'innLength' => Loc::getMessage('CODEMATRIX_INNFILL_JS_INN_LENGTH'),
+                    'checkingInn' => Loc::getMessage('CODEMATRIX_INNFILL_JS_CHECKING_INN'),
+                    'nameIntro' => Loc::getMessage('CODEMATRIX_INNFILL_JS_NAME_INTRO'),
+                    'nameSearching' => Loc::getMessage('CODEMATRIX_INNFILL_JS_NAME_SEARCHING'),
+                    'searchFailed' => Loc::getMessage('CODEMATRIX_INNFILL_JS_SEARCH_FAILED'),
+                    'chooseCompany' => Loc::getMessage('CODEMATRIX_INNFILL_JS_CHOOSE_COMPANY'),
+                    'noCompanies' => Loc::getMessage('CODEMATRIX_INNFILL_JS_NO_COMPANIES'),
+                    'suggestionFailed' => Loc::getMessage('CODEMATRIX_INNFILL_JS_SUGGESTION_FAILED'),
+                    'innLabel' => Loc::getMessage('CODEMATRIX_INNFILL_JS_INN_LABEL'),
+                    'selectedCompany' => Loc::getMessage('CODEMATRIX_INNFILL_JS_SELECTED_COMPANY'),
+                    'innNotFound' => Loc::getMessage('CODEMATRIX_INNFILL_JS_INN_NOT_FOUND'),
+                    'dataFailed' => Loc::getMessage('CODEMATRIX_INNFILL_JS_DATA_FAILED'),
+                    'nameMinChars' => Loc::getMessage('CODEMATRIX_INNFILL_JS_NAME_MIN_CHARS'),
+                    'innFilled' => Loc::getMessage('CODEMATRIX_INNFILL_JS_INN_FILLED'),
+                ],
+            ],
             JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
         );
 
