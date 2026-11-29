@@ -415,7 +415,7 @@ BX.ready(function () {
                 }
             }).catch(() => {
                 if (this.requests.get(innInput) === requestId
-                    && innInput.value.replace(/\\D/g, '') === inn
+                    && innInput.value.replace(/\D/g, '') === inn
                     && form.contains(innInput)
                     && this.getFormMapping(form) === mapping
                     && this.isInnField(innInput, form, mapping)) {
