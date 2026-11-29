@@ -96,23 +96,25 @@ final class DadataResponse
     }
 
     /**
-     * Преобразует HTTP-код DaData в безопасное пользовательское сообщение.
+     * Возвращает стабильный код ошибки для HTTP-статуса DaData.
+     *
+     * Текст сообщения определяется контроллером через языковой файл Bitrix.
      */
-    public static function getHttpErrorMessage(int $status): string
+    public static function getHttpErrorCode(int $status): string
     {
         if ($status === 401 || $status === 403) {
-            return 'DaData отклонила API-ключ. Проверьте настройки модуля';
+            return 'API_KEY_REJECTED';
         }
 
         if ($status === 429) {
-            return 'Превышен лимит запросов DaData. Повторите попытку позже';
+            return 'API_RATE_LIMIT';
         }
 
         if ($status >= 500) {
-            return 'Сервис DaData временно недоступен';
+            return 'SERVICE_UNAVAILABLE';
         }
 
-        return 'Ошибка при обращении к DaData';
+        return 'HTTP_ERROR';
     }
 
     /**
@@ -126,13 +128,13 @@ final class DadataResponse
     /**
      * Возвращает единый ответ для некорректной структуры API.
      *
-     * @return array{status: string, message: string}
+     * @return array{status: string, code: string}
      */
     private static function invalidResponse(): array
     {
         return [
             'status' => 'error',
-            'message' => 'DaData вернула некорректный ответ',
+            'code' => 'INVALID_RESPONSE',
         ];
     }
 }
