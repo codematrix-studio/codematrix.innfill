@@ -365,7 +365,7 @@
                 const companyInn = typeof company.inn === 'string' || typeof company.inn === 'number'
                     ? String(company.inn)
                     : '';
-                option.textContent = companyName + (companyInn ? ' · ИНН ' + companyInn : '');
+                option.textContent = companyName + (companyInn ? ' ИНН ' + companyInn : '');
                 option.addEventListener('mouseenter', () => {
                     option.style.background = '#f5f7f8';
                 });
