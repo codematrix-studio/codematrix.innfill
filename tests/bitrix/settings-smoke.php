@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Bitrix\Main\Loader;
 use CodeMatrix\InnFill\Settings;
-use InvalidArgumentException;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "Этот сценарий предназначен только для CLI.\n");
