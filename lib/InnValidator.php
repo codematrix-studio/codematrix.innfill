@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CodeMatrix\\InnFill;
+namespace CodeMatrix\InnFill;
 
 /**
  * Проверяет российский ИНН по длине и контрольным цифрам.
@@ -14,11 +14,11 @@ final class InnValidator
      */
     public static function isValid(string $inn): bool
     {
-        if (preg_match('/^\\d{10}$/', $inn)) {
+        if (preg_match('/^\d{10}$/', $inn)) {
             return self::getControlDigit($inn, [2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int) $inn[9];
         }
 
-        if (preg_match('/^\\d{12}$/', $inn)) {
+        if (preg_match('/^\d{12}$/', $inn)) {
             return self::getControlDigit($inn, [7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int) $inn[10]
                 && self::getControlDigit($inn, [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int) $inn[11];
         }
