@@ -3,7 +3,30 @@
 
     const config = window.CodeMatrixInnFillConfig || {};
     const mappings = config.mappings || {};
-    const messages = config.messages || {};
+    const messageDefaults = {
+        innIntro: 'Введите ИНН — реквизиты организации заполнятся автоматически.',
+        innLength: 'Введите ИНН полностью: 10 цифр для организации или 12 для ИП.',
+        checkingInn: 'Проверяем ИНН…',
+        nameIntro: 'Начните вводить название организации и выберите подходящий вариант.',
+        nameSearching: 'Ищем организации…',
+        searchFailed: 'Не удалось выполнить поиск организации.',
+        chooseCompany: 'Выберите организацию из списка.',
+        noCompanies: 'Организации не найдены.',
+        suggestionFailed: 'Не удалось получить подсказки DaData. Попробуйте ещё раз.',
+        innLabel: ' · ИНН ',
+        selectedCompany: '✓ Выбрана организация: #NAME#',
+        innNotFound: 'Организация с таким ИНН не найдена',
+        dataFailed: 'Не удалось получить данные DaData. Попробуйте ещё раз.',
+        nameMinChars: 'Введите ещё #COUNT# символа для поиска.',
+        innFilled: '✓ Реквизиты заполнены: #NAME#'
+    };
+    const messages = Object.keys(messageDefaults).reduce((result, key) => {
+        const value = config.messages && config.messages[key];
+        result[key] = typeof value === 'string' && value !== ''
+            ? value
+            : messageDefaults[key];
+        return result;
+    }, {});
 
     if (!Object.keys(mappings).length) {
         return;
