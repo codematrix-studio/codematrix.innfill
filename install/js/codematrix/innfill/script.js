@@ -247,6 +247,10 @@
                     requestMap.set(input, (requestMap.get(input) || 0) + 1);
                     input.style.opacity = '1';
 
+                    // После смены типа плательщика прежние ручные правки
+                    // не должны блокировать заполнение полей нового типа.
+                    this.manuallyEditedFields.delete(input);
+
                     if (type === 'inn') {
                         this.lastValues.delete(input);
                         this.setHint(input, messages.innIntro);
@@ -537,6 +541,14 @@
                         this.setNameHint(nameInput, selectedMessage, '#2e7d32');
                     }
                 } else if (response.data && response.data.status === 'not_found') {
+                    // Не оставляем реквизиты предыдущей организации при явном отсутствии
+                    // результата для нового ИНН. Ручные значения fillOrderFields сохранит.
+                    this.fillOrderFields({
+                        name: '',
+                        address: '',
+                        kpp: '',
+                        ogrn: ''
+                    }, innInput, form, mapping, 'inn');
                     this.setHint(innInput, messages.innNotFound, '#d32f2f');
                     const nameInput = this.getPropertyField(form, mapping.name);
                     if (nameInput) {
