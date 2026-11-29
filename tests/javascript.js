@@ -269,6 +269,10 @@ const selectedNameInput = orderFields[11];
 const selectedInnInput = orderFields[10];
 const selectedAddressInput = orderFields[12];
 const selectedKppInput = orderFields[13];
+selectedInnInput.form = form;
+selectedNameInput.form = form;
+selectedAddressInput.form = form;
+selectedKppInput.form = form;
 const suggestionsParent = new FakeElement('div');
 selectedNameInput.parentNode = suggestionsParent;
 selectedNameInput.value = 'ООО Ромашка';
@@ -317,15 +321,13 @@ listeners.input({ target: selectedNameInput, isTrusted: true });
 assert.equal(api.manuallyEditedFields.has(selectedInnInput), false, 'new name lookup should release the INN for autofill');
 scheduled.length = 0;
 
-// Ручные изменения прочих реквизитов по-прежнему защищены.
-assert.equal(api.manuallyEditedFields.has(manuallyEditedAddress), true, 'manual address must remain protected');
-
 // Ручной ввод в реквизит не должен быть перезаписан последующим автозаполнением.
 const manuallyEditedAddress = new FakeInput('Адрес, введённый вручную');
 manuallyEditedAddress.form = form;
 orderFields[12] = manuallyEditedAddress;
 api.isInnField = () => false;
 listeners.input({ target: manuallyEditedAddress, isTrusted: true });
+assert.equal(api.manuallyEditedFields.has(manuallyEditedAddress), true, 'manual address must remain protected');
 api.fillOrderFields({
     name: 'ООО Ромашка',
     inn: '7707083893',
