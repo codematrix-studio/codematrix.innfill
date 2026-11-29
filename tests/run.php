@@ -98,6 +98,10 @@ $responseTests = [
 
 
 $mappingTests = [
+    'mapping: supported fields are stable string keys' => [
+        MappingResolver::FIELDS,
+        ['inn', 'name', 'kpp', 'ogrn', 'address'],
+    ],
     'mapping: normalize valid IDs and ignore empty values' => [
         MappingResolver::normalizeInput(['inn' => '12', 'name' => '', 'kpp' => 0]),
         ['inn' => 12],
