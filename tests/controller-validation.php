@@ -74,7 +74,7 @@ namespace {
     use CodeMatrix\InnFill\Controller\Dadata;
     use Bitrix\Main\Web\HttpClient;
 
-    $controller = new Dadata();
+    $controller = new \\CodeMatrix\\InnFill\\Controller\\Dadata();
     $failed = 0;
     $invalidValues = [
         'letters around valid INN' => 'abc7707083893xyz',
@@ -103,7 +103,7 @@ namespace {
         fwrite(STDOUT, sprintf("PASS: %s is rejected by the controller\n", $name));
     }
 
-    if (HttpClient::$instances !== 0) {
+    if (\\Bitrix\\Main\\Web\\HttpClient::$instances !== 0) {
         fwrite(STDERR, sprintf(
             "FAIL: invalid INN created %d HTTP client(s); DaData must not be called\n",
             HttpClient::$instances
