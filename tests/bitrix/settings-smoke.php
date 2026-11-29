@@ -110,7 +110,7 @@ try {
                     $normalizedStoredMapping = MappingResolver::normalizeInput($decodedMapping);
                     $unknownFields = array_diff(
                         array_keys($decodedMapping),
-                        array_keys(Settings::MAPPING_FIELDS)
+                        Settings::MAPPING_FIELDS
                     );
 
                     $storedMappingIsValid = $unknownFields === []
