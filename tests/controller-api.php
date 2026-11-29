@@ -213,7 +213,7 @@ namespace {
 
     // Отсутствие API-ключа не должно расходовать лимит DaData.
     $reset();
-    \\CodeMatrix\\InnFill\\Settings::$siteSettings['api_key'] = '';
+    \CodeMatrix\InnFill\Settings::$siteSettings['api_key'] = '';
     $controller->findByInnAction('7707083893');
     $check(
         'missing API key does not consume the DaData rate limit',
@@ -222,7 +222,7 @@ namespace {
 
     // Подсказки по названию проверяются на уровне действия контроллера.
     $reset();
-    \\Bitrix\\Main\\Web\\HttpClient::$body = json_encode([
+    \Bitrix\Main\Web\HttpClient::$body = json_encode([
         'suggestions' => [[
             'value' => 'ООО Ромашка',
             'data' => [
@@ -234,7 +234,7 @@ namespace {
         ]],
     ], JSON_THROW_ON_ERROR);
     $response = $controller->suggestByNameAction('  ООО Ромашка  ');
-    $request = \\Bitrix\\Main\\Web\\HttpClient::$requests[0] ?? [];
+    $request = \Bitrix\Main\Web\HttpClient::$requests[0] ?? [];
     $requestData = json_decode($request['content'] ?? '', true);
     $check(
         'company-name suggestions are requested and normalized',
@@ -247,7 +247,7 @@ namespace {
     );
 
     $reset();
-    \\Bitrix\\Main\\Web\\HttpClient::$body = '{"suggestions":[]}';
+    \Bitrix\Main\Web\HttpClient::$body = '{"suggestions":[]}';
     $response = $controller->suggestByNameAction('Ром');
     $check(
         'empty company-name suggestions return an empty list',
@@ -260,7 +260,7 @@ namespace {
     $check(
         'short company-name query is rejected before HTTP request',
         ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_QUERY_TOO_SHORT'
-            && \\Bitrix\\Main\\Web\\HttpClient::$instances === 0
+            && \Bitrix\Main\Web\HttpClient::$instances === 0
     );
 
     $reset();
@@ -268,12 +268,12 @@ namespace {
     $check(
         'overlong company-name query has a dedicated error',
         ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_QUERY_TOO_LONG'
-            && \\Bitrix\\Main\\Web\\HttpClient::$instances === 0
+            && \Bitrix\Main\Web\HttpClient::$instances === 0
     );
 
     $reset();
-    \\Bitrix\\Main\\Web\\HttpClient::$status = 429;
-    \\Bitrix\\Main\\Web\\HttpClient::$body = false;
+    \Bitrix\Main\Web\HttpClient::$status = 429;
+    \Bitrix\Main\Web\HttpClient::$body = false;
     $response = $controller->suggestByNameAction('ООО Ромашка');
     $check(
         'company-name suggestion HTTP 429 is mapped to DaData rate limit',
