@@ -458,6 +458,31 @@ await Promise.resolve();
 assert.notEqual(selectedNameInput.value, 'УСТАРЕВШАЯ КОМПАНИЯ', 'stale INN response must not overwrite company name');
 assert.notEqual(selectedAddressInput.value, 'Старый адрес', 'stale INN response must not overwrite order address');
 
+// Полный успешный поиск по ИНН обновляет все пять реквизитов и обе подсказки.
+api.manuallyEditedFields.delete(manuallyEditedAddress);
+selectedInnInput.value = '500100732259';
+context.BX.ajax.runAction = () => Promise.resolve({
+    data: {
+        status: 'ok',
+        data: {
+            name: 'ООО Проверка всех полей',
+            inn: '500100732259',
+            kpp: '780101001',
+            ogrn: '1167847000000',
+            address: 'Санкт-Петербург, Невский проспект'
+        }
+    }
+});
+api.fetchCompanyData('500100732259', selectedInnInput, form, mapping);
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(selectedNameInput.value, 'ООО Проверка всех полей', 'INN lookup should update company name');
+assert.equal(selectedKppInput.value, '780101001', 'INN lookup should update KPP');
+assert.equal(selectedOgrnInput.value, '1167847000000', 'INN lookup should update OGRN');
+assert.equal(manuallyEditedAddress.value, 'Санкт-Петербург, Невский проспект', 'INN lookup should update address when it is not manually protected');
+assert.match(selectedInnInput.lastHint, /ООО Проверка всех полей/, 'INN hint should show the company returned by INN lookup');
+assert.match(selectedNameInput.lastHint, /ООО Проверка всех полей/, 'name hint should show the company returned by INN lookup');
+
 // Проверка, что устаревшая подсказка по названию не отображается после нового ввода.
 let resolveNameRequest;
 context.BX.ajax.runAction = () => new Promise((resolve) => {
