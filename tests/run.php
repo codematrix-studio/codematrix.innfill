@@ -114,6 +114,12 @@ $mappingTests = [
         },
         InvalidArgumentException::class,
     ],
+    'mapping: reject boolean property ID' => [
+        static function (): void {
+            MappingResolver::normalizeInput(['inn' => true]);
+        },
+        InvalidArgumentException::class,
+    ],
     'mapping: suggest by exact code' => [
         MappingResolver::suggest([
             ['ID' => 10, 'NAME' => 'Реквизит 1', 'CODE' => 'INN'],
