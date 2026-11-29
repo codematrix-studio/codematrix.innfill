@@ -17,7 +17,7 @@ jobs:
       - name: Настроить PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php-version }}
+          php-version: \${{ matrix.php-version }}
 
       - name: Проверить синтаксис PHP
         run: |
@@ -32,6 +32,10 @@ jobs:
       - name: Проверить ответы DaData и ограничение запросов
         run: php tests/controller-api.php
 
+      - name: Проверить поведение JavaScript
+        run: node tests/javascript.js
+
       - name: Проверить синтаксис JavaScript
         run: |
           node --check install/js/codematrix/innfill/script.js
+          node --check tests/javascript.js
