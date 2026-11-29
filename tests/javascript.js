@@ -157,4 +157,189 @@ api.handleNameInput(shortNameInput, form, mapping);
 assert.equal(scheduled.length, 0, 'short company name should not schedule a search');
 assert.equal(requestedAction, null, 'short company name should not call the API');
 
+
+
+// Проверка выбора организации из подсказок и заполнения полей заказа.
+class FakeElement {
+    constructor(tagName) {
+        this.tagName = tagName;
+        this.children = [];
+        this.listeners = {};
+        this.attributes = {};
+        this.style = {};
+        this.parentNode = null;
+        this.value = '';
+        this.textContent = '';
+    }
+
+    setAttribute(name, value) {
+        this.attributes[name] = value;
+    }
+
+    addEventListener(name, callback) {
+        this.listeners[name] = callback;
+    }
+
+    appendChild(child) {
+        child.parentNode = this;
+        this.children.push(child);
+        return child;
+    }
+
+    insertBefore(child, reference) {
+        child.parentNode = this;
+        const index = reference ? this.children.indexOf(reference) : -1;
+        if (index < 0) {
+            this.children.push(child);
+        } else {
+            this.children.splice(index, 0, child);
+        }
+        return child;
+    }
+
+    querySelector(selector) {
+        if (selector.startsWith('.')) {
+            return this.children.find((child) => child.className === selector.slice(1)) || null;
+        }
+        return null;
+    }
+
+    remove() {
+        if (!this.parentNode) {
+            return;
+        }
+        const index = this.parentNode.children.indexOf(this);
+        if (index >= 0) {
+            this.parentNode.children.splice(index, 1);
+        }
+        this.parentNode = null;
+    }
+
+    dispatchEvent(event) {
+        this.lastDispatchedEvent = event;
+        return true;
+    }
+}
+
+document.createElement = (tagName) => new FakeElement(tagName);
+
+const orderFields = {
+    10: new FakeInput('7707083893'),
+    11: new FakeInput(''),
+    12: new FakeInput(''),
+    13: new FakeInput('')
+};
+mapping.address = 12;
+mapping.kpp = 13;
+
+const selectedNameInput = orderFields[11];
+const selectedInnInput = orderFields[10];
+const selectedAddressInput = orderFields[12];
+const selectedKppInput = orderFields[13];
+const suggestionsParent = new FakeElement('div');
+selectedNameInput.parentNode = suggestionsParent;
+selectedNameInput.value = 'ООО Ромашка';
+form.contains = (element) => Object.values(orderFields).includes(element);
+
+api.getPropertyField = (currentForm, propertyId) => orderFields[propertyId] || null;
+api.setNameHint = (input, message) => {
+    input.lastHint = message;
+};
+api.fillOrderFields = api.fillOrderFields.bind(api);
+
+api.renderSuggestions(selectedNameInput, form, mapping, [{
+    name: 'ООО Ромашка',
+    inn: '7707083893',
+    address: 'Москва',
+    kpp: '770701001'
+}]);
+
+const suggestionsList = suggestionsParent.querySelector('.cm-innfill-suggestions');
+assert.ok(suggestionsList, 'company suggestions should be rendered');
+assert.equal(suggestionsList.children.length, 1, 'one company should produce one suggestion');
+suggestionsList.children[0].listeners.click({
+    preventDefault() {}
+});
+
+assert.equal(selectedNameInput.value, 'ООО Ромашка', 'selection should populate company name');
+assert.equal(selectedInnInput.value, '7707083893', 'selection should populate INN');
+assert.equal(selectedAddressInput.value, 'Москва', 'selection should populate address');
+assert.equal(selectedKppInput.value, '770701001', 'selection should populate KPP');
+assert.equal(suggestionsParent.querySelector('.cm-innfill-suggestions'), null, 'selection should close suggestions');
+
+// Проверка, что ответ поиска по ИНН, пришедший после нового ввода, игнорируется.
+let resolveInnRequest;
+context.BX.ajax.runAction = () => ({
+    then(callback) {
+        return {
+            catch() {},
+            resolve: callback
+        };
+    }
+});
+context.BX.ajax.runAction = (action, options) => {
+    assert.equal(action, 'codematrix:innfill.Dadata.findByInn');
+    assert.deepEqual(JSON.parse(JSON.stringify(options)), {
+        data: { inn: '7707083893' }
+    });
+    return new Promise((resolve) => {
+        resolveInnRequest = resolve;
+    });
+};
+
+const staleInnInput = orderFields[10];
+staleInnInput.value = '7707083893';
+api.requests.set(staleInnInput, 0);
+api.fetchCompanyData('7707083893', staleInnInput, form, mapping);
+const oldInnRequestId = api.requests.get(staleInnInput);
+staleInnInput.value = '500100732259';
+api.requests.set(staleInnInput, oldInnRequestId + 1);
+resolveInnRequest({
+    data: {
+        status: 'ok',
+        data: {
+            name: 'УСТАРЕВШАЯ КОМПАНИЯ',
+            address: 'Старый адрес',
+            kpp: '000000000'
+        }
+    }
+});
+await Promise.resolve();
+await Promise.resolve();
+
+assert.notEqual(selectedNameInput.value, 'УСТАРЕВШАЯ КОМПАНИЯ', 'stale INN response must not overwrite company name');
+assert.notEqual(selectedAddressInput.value, 'Старый адрес', 'stale INN response must not overwrite order address');
+
+// Проверка, что устаревшая подсказка по названию не отображается после нового ввода.
+let resolveNameRequest;
+context.BX.ajax.runAction = () => new Promise((resolve) => {
+    resolveNameRequest = resolve;
+});
+const staleNameInput = new FakeInput('ООО Старое');
+staleNameInput.parentNode = new FakeElement('div');
+staleNameInput.form = form;
+form.contains = (element) => element === staleNameInput || Object.values(orderFields).includes(element);
+api.getFormMapping = () => mapping;
+api.handleNameInput(staleNameInput, form, mapping);
+assert.equal(scheduled.length, 1);
+scheduled.shift()();
+const oldNameRequestId = api.nameRequests.get(staleNameInput);
+
+staleNameInput.value = 'ООО Новое';
+api.nameRequests.set(staleNameInput, oldNameRequestId + 1);
+resolveNameRequest({
+    data: {
+        status: 'ok',
+        suggestions: [{ name: 'УСТАРЕВШАЯ ПОДСКАЗКА', inn: '7707083893' }]
+    }
+});
+await Promise.resolve();
+await Promise.resolve();
+
+assert.equal(
+    staleNameInput.parentNode.querySelector('.cm-innfill-suggestions'),
+    null,
+    'stale name suggestions must not be rendered'
+);
+
 process.stdout.write('All JavaScript behavior tests passed.\n');
