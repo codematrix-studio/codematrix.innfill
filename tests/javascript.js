@@ -315,6 +315,7 @@ assert.equal(api.manuallyEditedFields.has(manuallyEditedName), false, 'new INN l
 api.manuallyEditedFields.add(selectedInnInput);
 listeners.input({ target: selectedNameInput, isTrusted: true });
 assert.equal(api.manuallyEditedFields.has(selectedInnInput), false, 'new name lookup should release the INN for autofill');
+scheduled.length = 0;
 
 // Ручные изменения прочих реквизитов по-прежнему защищены.
 assert.equal(api.manuallyEditedFields.has(manuallyEditedAddress), true, 'manual address must remain protected');
