@@ -125,7 +125,7 @@ final class Settings
         // сохранённые значения администратора. Ручные назначения всегда главнее.
         $suggested = $includeSuggestions ? MappingResolver::suggest(self::getOrderProperties($personTypeId)) : [];
         $configuredIds = [];
-        foreach (self::MAPPING_FIELDS as $field => $label) {
+        foreach (self::MAPPING_FIELDS as $field) {
             $configuredId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
             if ($configuredId !== false && $configuredId > 0) {
                 $configuredIds[] = $configuredId;
@@ -139,7 +139,7 @@ final class Settings
             }
         }
 
-        foreach (self::MAPPING_FIELDS as $field => $label) {
+        foreach (self::MAPPING_FIELDS as $field) {
             $propertyId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
             if ($propertyId !== false && $propertyId > 0) {
                 $result[$field] = $propertyId;
