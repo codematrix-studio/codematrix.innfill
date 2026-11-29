@@ -6,11 +6,14 @@ namespace CodeMatrix\InnFill;
 
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\SiteTable;
 use Bitrix\Sale\Internals\OrderPropsTable;
 use Bitrix\Sale\Internals\PersonTypeSiteTable;
 use Bitrix\Sale\Internals\PersonTypeTable;
 use InvalidArgumentException;
+
+Loc::loadMessages(__FILE__);
 
 /**
  * Управляет настройками автозаполнения по сайтам и типам плательщиков.
@@ -216,7 +219,7 @@ final class Settings
         self::assertSiteExists($siteId);
 
         if (!self::isPersonTypeAvailableOnSite($siteId, $personTypeId)) {
-            throw new InvalidArgumentException('Выбранный тип плательщика не относится к указанному сайту.');
+            throw new InvalidArgumentException((string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_PERSON_TYPE_SITE_MISMATCH'));
         }
 
         $normalized = MappingResolver::normalizeInput($mapping);
@@ -241,7 +244,7 @@ final class Settings
 
             if ($validIds !== $expectedIds) {
                 throw new InvalidArgumentException(
-                    'Выбрано свойство, которое не существует, неактивно, имеет неподдерживаемый тип или множественное значение либо относится к другому типу плательщика.'
+                    (string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_INVALID_PROPERTY')
                 );
             }
         }
@@ -306,7 +309,7 @@ final class Settings
                 || str_contains($path, '*')
             ) {
                 throw new InvalidArgumentException(
-                    'Каждый путь должен начинаться с / и содержать только путь без параметров, масок и фрагментов.'
+                    (string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_INVALID_ORDER_PATH')
                 );
             }
 
@@ -446,7 +449,7 @@ final class Settings
     private static function assertSiteExists(string $siteId): void
     {
         if ($siteId === '' || SiteTable::getById($siteId)->fetch() === false) {
-            throw new InvalidArgumentException('Указан неизвестный сайт.');
+            throw new InvalidArgumentException((string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_UNKNOWN_SITE'));
         }
     }
 
@@ -456,7 +459,7 @@ final class Settings
     private static function assertSaleModule(): void
     {
         if (!Loader::includeModule('sale')) {
-            throw new InvalidArgumentException('Модуль интернет-магазина не установлен.');
+            throw new InvalidArgumentException((string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_SALE_REQUIRED'));
         }
     }
 
