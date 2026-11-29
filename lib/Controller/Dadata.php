@@ -55,8 +55,8 @@ class Dadata extends Controller
      */
     public function findByInnAction(string $inn): array
     {
-        $inn = preg_replace('/\D+/', '', $inn) ?? '';
-
+        // Не нормализуем произвольный ввод удалением символов: иначе строка
+        // с буквами или мусором могла бы превратиться в корректный ИНН.
         if (!InnValidator::isValid($inn)) {
             return self::error('INVALID_INN');
         }
@@ -109,7 +109,7 @@ class Dadata extends Controller
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
             return self::error('INVALID_RESPONSE');
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             return self::error('REQUEST_FAILED');
         }
 
@@ -177,7 +177,7 @@ class Dadata extends Controller
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
             return self::error('INVALID_RESPONSE');
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             return self::error('REQUEST_FAILED');
         }
 
@@ -224,6 +224,9 @@ class Dadata extends Controller
      * Лимит общий для обоих действий контроллера и отдельный для каждого сайта.
      * Сессия PHP сериализует параллельные запросы одного клиента, поэтому
      * проверка и запись счётчика выполняются последовательно.
+     *
+     * Ограничение защищает от частых повторов в одной сессии, но не является
+     * глобальным лимитом по IP и не заменяет квоты API DaData.
      */
     private function isRateLimitExceeded(string $siteId): bool
     {
