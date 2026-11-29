@@ -8,6 +8,7 @@ require_once __DIR__ . '/../lib/MappingResolver.php';
 
 use CodeMatrix\InnFill\InnValidator;
 use CodeMatrix\InnFill\DadataResponse;
+use CodeMatrix\InnFill\MappingResolver;
 
 $tests = [
     'valid legal entity INN' => ['7707083893', true],
