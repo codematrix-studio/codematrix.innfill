@@ -1,4 +1,4 @@
-BX.ready(function () {
+(function () {
     'use strict';
 
     const config = window.CodeMatrixInnFillConfig || {};
@@ -447,5 +447,15 @@ BX.ready(function () {
         }
     };
 
-    CodeMatrixInnFill.init();
-});
+    const initialize = function () {
+        CodeMatrixInnFill.init();
+    };
+
+    // Не зависим от очереди BX.ready: ошибка стороннего обработчика Bitrix
+    // не должна блокировать инициализацию автозаполнения.
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    } else {
+        initialize();
+    }
+})();
