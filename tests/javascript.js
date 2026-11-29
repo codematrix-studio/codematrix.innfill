@@ -433,6 +433,26 @@ assert.equal(selectedKppInput.value, 'КПП вручную', 'manual KPP should
 assert.equal(selectedOgrnInput.value, 'ОГРН вручную', 'manual OGRN should be preserved');
 [ selectedNameInput, selectedKppInput, selectedOgrnInput, manuallyEditedAddress ]
     .forEach((field) => api.manuallyEditedFields.delete(field));
+
+// Смена типа плательщика должна сбрасывать защиту ручных правок и таймеры
+// для всех полей, сопоставленных в текущих настройках.
+[selectedNameInput, selectedInnInput, selectedAddressInput, selectedKppInput, selectedOgrnInput]
+    .forEach((field) => api.manuallyEditedFields.add(field));
+api.timers.set(selectedInnInput, 111);
+api.nameTimers.set(selectedNameInput, 222);
+const oldInnRequest = api.requests.get(selectedInnInput) || 0;
+const oldNameRequest = api.nameRequests.get(selectedNameInput) || 0;
+api.invalidateFormRequests(form);
+[selectedNameInput, selectedInnInput, selectedAddressInput, selectedKppInput, selectedOgrnInput]
+    .forEach((field) => assert.equal(
+        api.manuallyEditedFields.has(field),
+        false,
+        'payer type change should reset manual protection for every mapped field'
+    ));
+assert.equal(api.timers.has(selectedInnInput), false, 'payer type change should clear INN timer');
+assert.equal(api.nameTimers.has(selectedNameInput), false, 'payer type change should clear name timer');
+assert.ok(api.requests.get(selectedInnInput) > oldInnRequest, 'payer type change should invalidate INN response');
+assert.ok(api.nameRequests.get(selectedNameInput) > oldNameRequest, 'payer type change should invalidate name response');
 api.isInnField = () => true;
 assert.equal(suggestionsParent.querySelector('.cm-innfill-suggestions'), null, 'selection should close suggestions');
 
@@ -503,6 +523,23 @@ assert.equal(selectedOgrnInput.value, '1167847000000', 'INN lookup should update
 assert.equal(manuallyEditedAddress.value, 'Санкт-Петербург, Невский проспект', 'INN lookup should update address when it is not manually protected');
 assert.match(selectedInnInput.lastHint, /ООО Проверка всех полей/, 'INN hint should show the company returned by INN lookup');
 assert.match(selectedNameInput.lastHint, /ООО Проверка всех полей/, 'name hint should show the company returned by INN lookup');
+
+// Если новый ИНН не найден, реквизиты прежней компании очищаются,
+// но значения, введённые вручную, не затрагиваются.
+selectedNameInput.value = 'ООО Предыдущая компания';
+selectedAddressInput.value = 'Старый адрес';
+selectedKppInput.value = '770701001';
+selectedOgrnInput.value = '1027700132195';
+context.BX.ajax.runAction = () => Promise.resolve({
+    data: { status: 'not_found' }
+});
+api.fetchCompanyData('500100732259', selectedInnInput, form, mapping);
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(selectedNameInput.value, '', 'not-found result should clear stale company name');
+assert.equal(selectedAddressInput.value, '', 'not-found result should clear stale address');
+assert.equal(selectedKppInput.value, '', 'not-found result should clear stale KPP');
+assert.equal(selectedOgrnInput.value, '', 'not-found result should clear stale OGRN');
 
 // Проверка, что устаревшая подсказка по названию не отображается после нового ввода.
 let resolveNameRequest;
