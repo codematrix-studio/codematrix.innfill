@@ -410,10 +410,31 @@
                 option.addEventListener('click', () => {
                     this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
                     this.removeSuggestions(input);
+
+                    // Явный выбор организации подтверждает, что реквизиты должны
+                    // соответствовать именно ей. Снимаем защиту ручного ввода
+                    // со всех сопоставленных полей перед заполнением.
+                    Object.values(mapping).forEach((propertyId) => {
+                        const field = this.getPropertyField(form, propertyId);
+                        if (field) {
+                            this.manuallyEditedFields.delete(field);
+                        }
+                    });
+
                     this.fillOrderFields(company, input, form, mapping, 'name');
                     input.value = company.name;
                     input.dispatchEvent(new Event('change', { bubbles: true }));
-                    this.setNameHint(input, (messages.selectedCompany || '✓ Выбрана организация: #NAME#').replace('#NAME#', company.name), '#2e7d32');
+
+                    const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
+                        .replace('#NAME#', company.name);
+                    this.setNameHint(input, selectedMessage, '#2e7d32');
+
+                    // Подсказка под ИНН также должна отражать выбранную организацию,
+                    // а не результат предыдущего поиска по ИНН.
+                    const innInput = this.getPropertyField(form, mapping.inn);
+                    if (innInput) {
+                        this.setHint(innInput, selectedMessage, '#2e7d32');
+                    }
                 });
 
                 list.appendChild(option);
