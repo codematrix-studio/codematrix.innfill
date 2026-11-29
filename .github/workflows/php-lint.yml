@@ -26,6 +26,9 @@ jobs:
       - name: Запустить автоматические тесты ИНН
         run: php tests/run.php
 
+      - name: Проверить серверную валидацию ИНН в контроллере
+        run: php tests/controller-validation.php
+
       - name: Проверить синтаксис JavaScript
         run: |
           node --check install/js/codematrix/innfill/script.js
