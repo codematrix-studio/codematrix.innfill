@@ -10,6 +10,7 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Web\HttpClient;
 use Bitrix\Main\Web\Json;
 use CodeMatrix\InnFill\Settings;
+use CodeMatrix\InnFill\InnValidator;
 
 /**
  * Контроллер запросов к API DaData.
@@ -52,7 +53,7 @@ class Dadata extends Controller
     {
         $inn = preg_replace('/\D+/', '', $inn) ?? '';
 
-        if (!$this->isValidInn($inn)) {
+        if (!InnValidator::isValid($inn)) {
             return ['status' => 'error', 'message' => 'Некорректный ИНН'];
         }
 
@@ -284,43 +285,6 @@ class Dadata extends Controller
     private function getScalarString(mixed $value): string
     {
         return is_scalar($value) ? (string) $value : '';
-    }
-
-    /**
-     * Проверяет длину ИНН и контрольные цифры.
-     */
-    private function isValidInn(string $inn): bool
-    {
-        if (preg_match('/^\d{10}$/', $inn)) {
-            $weights = [2, 4, 10, 3, 5, 9, 4, 6, 8];
-
-            return $this->getControlDigit($inn, $weights) === (int) $inn[9];
-        }
-
-        if (preg_match('/^\d{12}$/', $inn)) {
-            $firstWeights = [7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
-            $secondWeights = [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
-
-            return $this->getControlDigit($inn, $firstWeights) === (int) $inn[10]
-                && $this->getControlDigit($inn, $secondWeights) === (int) $inn[11];
-        }
-
-        return false;
-    }
-
-    /**
-     * Рассчитывает контрольную цифру ИНН по весовым коэффициентам.
-     *
-     * @param array<int, int> $weights
-     */
-    private function getControlDigit(string $inn, array $weights): int
-    {
-        $sum = 0;
-        foreach ($weights as $index => $weight) {
-            $sum += (int) $inn[$index] * $weight;
-        }
-
-        return (int) (($sum % 11) % 10);
     }
 
     /**
