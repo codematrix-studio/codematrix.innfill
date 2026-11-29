@@ -13,14 +13,8 @@ use InvalidArgumentException;
  */
 final class MappingResolver
 {
-    /** @var array<string, string> */
-    public const FIELDS = [
-        'inn' => 'ИНН',
-        'name' => 'Название организации',
-        'kpp' => 'КПП',
-        'ogrn' => 'ОГРН',
-        'address' => 'Юридический адрес',
-    ];
+    /** @var array<int, string> */
+    public const FIELDS = ['inn', 'name', 'kpp', 'ogrn', 'address'];
 
     /** @var array<string, array{codes: array<int, string>, names: array<int, string>}> */
     private const ALIASES = [
@@ -58,14 +52,14 @@ final class MappingResolver
         $normalized = [];
         $propertyIds = [];
 
-        foreach (self::FIELDS as $field => $label) {
+        foreach (self::FIELDS as $field) {
             $rawId = $mapping[$field] ?? '';
             if ($rawId === '' || $rawId === null || $rawId === '0' || $rawId === 0) {
                 continue;
             }
 
             if (!is_int($rawId) && !is_string($rawId)) {
-                throw new InvalidArgumentException('Некорректный ID свойства для поля «' . $label . '».');
+                throw new InvalidArgumentException('INVALID_PROPERTY_ID:' . $field);
             }
 
             $propertyId = filter_var($rawId, FILTER_VALIDATE_INT);
@@ -78,7 +72,7 @@ final class MappingResolver
         }
 
         if (count($propertyIds) !== count(array_unique($propertyIds))) {
-            throw new InvalidArgumentException('Одно свойство заказа нельзя назначить нескольким полям DaData.');
+            throw new InvalidArgumentException('DUPLICATE_PROPERTY_ID');
         }
 
         return $normalized;
