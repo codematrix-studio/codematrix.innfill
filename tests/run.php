@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/InnValidator.php';
 require_once __DIR__ . '/../lib/DadataResponse.php';
+require_once __DIR__ . '/../lib/MappingResolver.php';
 
 use CodeMatrix\InnFill\InnValidator;
 use CodeMatrix\InnFill\DadataResponse;
@@ -94,6 +95,71 @@ $responseTests = [
 ];
 
 
+
+$mappingTests = [
+    'mapping: normalize valid IDs and ignore empty values' => [
+        MappingResolver::normalizeInput(['inn' => '12', 'name' => '', 'kpp' => 0]),
+        ['inn' => 12],
+    ],
+    'mapping: reject duplicate property IDs' => [
+        static function (): void {
+            MappingResolver::normalizeInput(['inn' => '12', 'kpp' => 12]);
+        },
+        InvalidArgumentException::class,
+    ],
+    'mapping: reject invalid property ID' => [
+        static function (): void {
+            MappingResolver::normalizeInput(['inn' => '0x12']);
+        },
+        InvalidArgumentException::class,
+    ],
+    'mapping: suggest by exact code' => [
+        MappingResolver::suggest([
+            ['ID' => 10, 'NAME' => 'Реквизит 1', 'CODE' => 'INN'],
+            ['ID' => 11, 'NAME' => 'Реквизит 2', 'CODE' => 'KPP'],
+        ]),
+        ['inn' => 10, 'kpp' => 11],
+    ],
+    'mapping: fall back to normalized Russian name' => [
+        MappingResolver::suggest([
+            ['ID' => 20, 'NAME' => 'ЮРИДИЧЁСКИЙ   АДРЕС', 'CODE' => ''],
+        ]),
+        ['address' => 20],
+    ],
+    'mapping: ambiguous name is not suggested' => [
+        MappingResolver::suggest([
+            ['ID' => 30, 'NAME' => 'ИНН', 'CODE' => ''],
+            ['ID' => 31, 'NAME' => 'ИНН', 'CODE' => ''],
+        ]),
+        [],
+    ],
+    'mapping: one property is not reused for multiple fields' => [
+        MappingResolver::suggest([
+            ['ID' => 40, 'NAME' => 'ИНН', 'CODE' => ''],
+        ]),
+        ['inn' => 40],
+    ],
+];
+
+foreach ($mappingTests as $name => [$actual, $expected]) {
+    if (is_callable($actual)) {
+        try {
+            $actual();
+            $actual = null;
+        } catch (Throwable $exception) {
+            $actual = get_class($exception);
+        }
+    }
+
+    if ($actual !== $expected) {
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
+        $failed++;
+        continue;
+    }
+
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+}
+
 $httpErrorTests = [
     'HTTP 401' => [401, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
     'HTTP 403' => [403, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
@@ -128,4 +194,4 @@ if ($failed > 0) {
     exit(1);
 }
 
-fwrite(STDOUT, sprintf("All %d tests passed.\n", count($tests) + count($responseTests) + count($httpErrorTests)));
+fwrite(STDOUT, sprintf("All %d tests passed.\n", count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
