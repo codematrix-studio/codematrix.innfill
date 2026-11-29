@@ -66,14 +66,6 @@ class Dadata extends Controller
             return self::error('SITE_NOT_DETECTED');
         }
 
-        if ($this->isRateLimitExceeded($siteId)) {
-            return [
-                'status' => 'error',
-                'code' => 'rate_limit',
-                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
-            ];
-        }
-
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
             return self::error('DISABLED');
@@ -82,6 +74,14 @@ class Dadata extends Controller
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
             return self::error('API_KEY_NOT_CONFIGURED');
+        }
+
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
+            ];
         }
 
         $httpClient = new HttpClient([
@@ -125,21 +125,18 @@ class Dadata extends Controller
     {
         $query = trim($query);
 
-        if (mb_strlen($query) < 3 || mb_strlen($query) > 150) {
+        $queryLength = mb_strlen($query);
+        if ($queryLength < 3) {
             return self::error('QUERY_TOO_SHORT');
+        }
+
+        if ($queryLength > 150) {
+            return self::error('QUERY_TOO_LONG');
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
         if ($siteId === '') {
             return self::error('SITE_NOT_DETECTED');
-        }
-
-        if ($this->isRateLimitExceeded($siteId)) {
-            return [
-                'status' => 'error',
-                'code' => 'rate_limit',
-                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
-            ];
         }
 
         $siteSettings = Settings::getSiteSettings($siteId);
@@ -150,6 +147,14 @@ class Dadata extends Controller
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
             return self::error('API_KEY_NOT_CONFIGURED');
+        }
+
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
+            ];
         }
 
         $httpClient = new HttpClient([
