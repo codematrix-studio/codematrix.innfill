@@ -321,6 +321,31 @@ listeners.input({ target: selectedNameInput, isTrusted: true });
 assert.equal(api.manuallyEditedFields.has(selectedInnInput), false, 'new name lookup should release the INN for autofill');
 scheduled.length = 0;
 
+// Несколько циклов ручного изменения названия и повторного ввода того же ИНН.
+// Каждый новый ручной ввод названия должен сбрасывать дедупликацию ИНН-поиска.
+const originalHandleNameInput = api.handleNameInput;
+api.handleNameInput = () => {};
+for (let attempt = 1; attempt <= 4; attempt += 1) {
+    selectedNameInput.value = 'Название вручную ' + attempt;
+    listeners.input({ target: selectedNameInput, isTrusted: true });
+    assert.equal(
+        api.lastValues.has(selectedInnInput),
+        false,
+        'manual company name edit #' + attempt + ' should clear the cached INN'
+    );
+
+    selectedInnInput.value = '7707083893';
+    const scheduledBeforeRetry = scheduled.length;
+    listeners.input({ target: selectedInnInput, isTrusted: true });
+    assert.equal(
+        scheduled.length,
+        scheduledBeforeRetry + 1,
+        're-entering the same INN after manual name edit #' + attempt + ' should schedule a lookup'
+    );
+    scheduled.length = 0;
+}
+api.handleNameInput = originalHandleNameInput;
+
 // Ручной ввод в реквизит не должен быть перезаписан последующим автозаполнением.
 const manuallyEditedAddress = new FakeInput('Адрес, введённый вручную');
 manuallyEditedAddress.form = form;
