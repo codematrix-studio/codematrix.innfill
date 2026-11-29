@@ -436,14 +436,14 @@ assert.equal(selectedOgrnInput.value, 'ОГРН вручную', 'manual OGRN sh
 
 // Смена типа плательщика должна сбрасывать защиту ручных правок и таймеры
 // для всех полей, сопоставленных в текущих настройках.
-[selectedNameInput, selectedInnInput, selectedAddressInput, selectedKppInput, selectedOgrnInput]
+[selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
     .forEach((field) => api.manuallyEditedFields.add(field));
 api.timers.set(selectedInnInput, 111);
 api.nameTimers.set(selectedNameInput, 222);
 const oldInnRequest = api.requests.get(selectedInnInput) || 0;
 const oldNameRequest = api.nameRequests.get(selectedNameInput) || 0;
 api.invalidateFormRequests(form);
-[selectedNameInput, selectedInnInput, selectedAddressInput, selectedKppInput, selectedOgrnInput]
+[selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
     .forEach((field) => assert.equal(
         api.manuallyEditedFields.has(field),
         false,
