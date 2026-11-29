@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
+use CodeMatrix\InnFill\MappingResolver;
 use CodeMatrix\InnFill\Settings;
 
 if (PHP_SAPI !== 'cli') {
@@ -87,8 +89,55 @@ try {
     $adminMapping = Settings::getMappingForAdmin($siteId, $personTypeId);
     $publicMapping = Settings::getMapping($siteId, $personTypeId);
 
+    // Проверяем исходное значение опции, а не только результат Settings:
+    // getMappingForAdmin() намеренно отбрасывает устаревшие и некорректные ID.
+    $storedValue = Option::getRealValue(
+        Settings::MODULE_ID,
+        'mapping_' . $personTypeId,
+        $siteId
+    );
+    $storedMappingIsValid = true;
+
+    if ($storedValue !== null) {
+        try {
+            if (!is_string($storedValue)) {
+                $storedMappingIsValid = false;
+            } else {
+                $decodedMapping = json_decode($storedValue, true, 512, JSON_THROW_ON_ERROR);
+                if (!is_array($decodedMapping)) {
+                    $storedMappingIsValid = false;
+                } else {
+                    $normalizedStoredMapping = MappingResolver::normalizeInput($decodedMapping);
+                    $unknownFields = array_diff(
+                        array_keys($decodedMapping),
+                        array_keys(Settings::MAPPING_FIELDS)
+                    );
+
+                    $storedMappingIsValid = $unknownFields === []
+                        && count($normalizedStoredMapping) === count($decodedMapping);
+
+                    foreach ($normalizedStoredMapping as $propertyId) {
+                        $storedMappingIsValid = $storedMappingIsValid
+                            && in_array($propertyId, $propertyIds, true);
+                    }
+
+                    $storedMappingIsValid = $storedMappingIsValid
+                        && $normalizedStoredMapping === $adminMapping;
+                }
+            }
+        } catch (Throwable $exception) {
+            $storedMappingIsValid = false;
+        }
+    }
+
+    $check(
+        'Исходное сохранённое сопоставление корректно',
+        $storedMappingIsValid,
+        $storedValue === null ? 'настройка ещё не сохранена' : ''
+    );
+
     foreach ([
-        'Сохранённое сопоставление административной формы' => $adminMapping,
+        'Сопоставление административной формы' => $adminMapping,
         'Итоговое сопоставление публичной части' => $publicMapping,
     ] as $name => $mapping) {
         $valid = count($mapping) === count(array_unique($mapping));
