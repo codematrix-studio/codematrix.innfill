@@ -79,6 +79,9 @@
                     const innField = this.getPropertyField(form, mapping.inn);
                     if (innField) {
                         this.manuallyEditedFields.delete(innField);
+                        // Повторный ввод того же ИНН после ручной правки названия
+                        // должен запускать поиск, а не отсеиваться кешем lastValues.
+                        this.lastValues.delete(innField);
                     }
 
                     this.handleNameInput(input, form, mapping);
