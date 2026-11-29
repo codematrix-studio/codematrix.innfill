@@ -61,6 +61,14 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось определить сайт'];
         }
 
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => 'Слишком много запросов. Подождите минуту и попробуйте снова',
+            ];
+        }
+
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
             return ['status' => 'error', 'message' => 'Автозаполнение отключено для этого сайта'];
@@ -150,6 +158,14 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось определить сайт'];
         }
 
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => 'Слишком много запросов. Подождите минуту и попробуйте снова',
+            ];
+        }
+
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
             return ['status' => 'error', 'message' => 'Автозаполнение отключено для этого сайта'];
@@ -220,6 +236,46 @@ class Dadata extends Controller
             'status' => 'ok',
             'suggestions' => $suggestions,
         ];
+    }
+
+    /**
+     * Ограничивает количество обращений к DaData в рамках пользовательской сессии.
+     *
+     * Лимит общий для обоих действий контроллера и отдельный для каждого сайта.
+     * Сессия PHP сериализует параллельные запросы одного клиента, поэтому
+     * проверка и запись счётчика выполняются последовательно.
+     */
+    private function isRateLimitExceeded(string $siteId): bool
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE || !isset($_SESSION) || !is_array($_SESSION)) {
+            // Без активной сессии нельзя безопасно применить ограничение.
+            return true;
+        }
+
+        $sessionKey = 'CODEMATRIX_INNFILL_RATE_LIMIT';
+        $now = time();
+        $windowStart = $now - 60;
+        $siteRequests = $_SESSION[$sessionKey][$siteId] ?? [];
+
+        if (!is_array($siteRequests)) {
+            $siteRequests = [];
+        }
+
+        $siteRequests = array_values(array_filter(
+            $siteRequests,
+            static fn ($timestamp): bool => is_int($timestamp) && $timestamp > $windowStart
+        ));
+
+        if (count($siteRequests) >= 30) {
+            $_SESSION[$sessionKey][$siteId] = $siteRequests;
+
+            return true;
+        }
+
+        $siteRequests[] = $now;
+        $_SESSION[$sessionKey][$siteId] = $siteRequests;
+
+        return false;
     }
 
     /**
