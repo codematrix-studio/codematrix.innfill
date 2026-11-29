@@ -93,6 +93,27 @@ $responseTests = [
     ],
 ];
 
+
+$httpErrorTests = [
+    'HTTP 401' => [401, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
+    'HTTP 403' => [403, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
+    'HTTP 429' => [429, 'Превышен лимит запросов DaData. Повторите попытку позже'],
+    'HTTP 500' => [500, 'Сервис DaData временно недоступен'],
+    'HTTP 503' => [503, 'Сервис DaData временно недоступен'],
+    'HTTP 400' => [400, 'Ошибка при обращении к DaData'],
+];
+
+foreach ($httpErrorTests as $name => [$status, $expected]) {
+    $actual = DadataResponse::getHttpErrorMessage($status);
+    if ($actual !== $expected) {
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, $expected, $actual));
+        $failed++;
+        continue;
+    }
+
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+}
+
 foreach ($responseTests as $name => [$actual, $expected]) {
     if ($actual !== $expected) {
         fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
@@ -107,4 +128,4 @@ if ($failed > 0) {
     exit(1);
 }
 
-fwrite(STDOUT, sprintf("All %d tests passed.\n", count($tests) + count($responseTests)));
+fwrite(STDOUT, sprintf("All %d tests passed.\n", count($tests) + count($responseTests) + count($httpErrorTests)));
