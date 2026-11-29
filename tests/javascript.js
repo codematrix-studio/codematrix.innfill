@@ -527,7 +527,7 @@ assert.match(selectedNameInput.lastHint, /ООО Проверка всех по�
 // Если новый ИНН не найден, реквизиты прежней компании очищаются,
 // но значения, введённые вручную, не затрагиваются.
 selectedNameInput.value = 'ООО Предыдущая компания';
-selectedAddressInput.value = 'Старый адрес';
+manuallyEditedAddress.value = 'Старый адрес';
 selectedKppInput.value = '770701001';
 selectedOgrnInput.value = '1027700132195';
 context.BX.ajax.runAction = () => Promise.resolve({
@@ -537,7 +537,7 @@ api.fetchCompanyData('500100732259', selectedInnInput, form, mapping);
 await Promise.resolve();
 await Promise.resolve();
 assert.equal(selectedNameInput.value, '', 'not-found result should clear stale company name');
-assert.equal(selectedAddressInput.value, '', 'not-found result should clear stale address');
+assert.equal(manuallyEditedAddress.value, '', 'not-found result should clear stale address');
 assert.equal(selectedKppInput.value, '', 'not-found result should clear stale KPP');
 assert.equal(selectedOgrnInput.value, '', 'not-found result should clear stale OGRN');
 
