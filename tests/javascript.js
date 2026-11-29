@@ -89,6 +89,7 @@ api.removeSuggestions = () => {};
 api.isNameField = () => false;
 api.isInnField = () => true;
 
+const originalFetchCompanyData = api.fetchCompanyData;
 const innInput = new FakeInput('770-708-3893');
 innInput.form = form;
 let normalizedInn = null;
@@ -100,6 +101,7 @@ listeners.input({ target: innInput });
 assert.equal(scheduled.length, 1, 'valid-length INN should schedule a lookup');
 scheduled.shift()();
 assert.equal(normalizedInn, '7707083893', 'input handler should send digits only');
+api.fetchCompanyData = originalFetchCompanyData;
 
 assert.equal(api.isValidInnLength('7707083893'), true, '10-digit INN should pass length check');
 assert.equal(api.isValidInnLength('500100732259'), true, '12-digit INN should pass length check');
