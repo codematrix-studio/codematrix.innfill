@@ -49,6 +49,12 @@
                     return;
                 }
 
+                // Синтетические события используются автозаполнением для обновления формы,
+                // но не должны запускать новые запросы к DaData.
+                if (!event.isTrusted) {
+                    return;
+                }
+
                 const form = input.closest('form');
                 if (!form) {
                     return;
