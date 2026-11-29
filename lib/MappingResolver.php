@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CodeMatrix\\InnFill;
+namespace CodeMatrix\InnFill;
 
 use InvalidArgumentException;
 
