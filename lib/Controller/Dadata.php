@@ -109,36 +109,7 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
         }
 
-        if (!is_array($data)) {
-            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
-        }
-
-        $suggestions = $data['suggestions'] ?? [];
-        $item = is_array($suggestions) ? ($suggestions[0] ?? null) : null;
-
-        if (!is_array($item)) {
-            return ['status' => 'not_found'];
-        }
-
-        $company = $item['data'] ?? null;
-        $name = $item['value'] ?? null;
-
-        if (!is_array($company) || !is_scalar($name) || (string) $name === '') {
-            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
-        }
-
-        $address = is_array($company['address'] ?? null) ? $company['address'] : [];
-
-        return [
-            'status' => 'ok',
-            'data' => [
-                'name' => (string) $name,
-                'inn' => $this->getScalarString($company['inn'] ?? ''),
-                'kpp' => $this->getScalarString($company['kpp'] ?? ''),
-                'ogrn' => $this->getScalarString($company['ogrn'] ?? ''),
-                'address' => $this->getScalarString($address['unrestricted_value'] ?? ''),
-            ],
-        ];
+        return DadataResponse::normalizeByInn($data);
     }
 
     /**
@@ -206,37 +177,7 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
         }
 
-        if (!is_array($data) || !is_array($data['suggestions'] ?? null)) {
-            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
-        }
-
-        $suggestions = [];
-        foreach ($data['suggestions'] as $item) {
-            if (!is_array($item) || !is_array($item['data'] ?? null)) {
-                continue;
-            }
-
-            $company = $item['data'];
-            $address = is_array($company['address'] ?? null) ? $company['address'] : [];
-            $name = $this->getScalarString($item['value'] ?? '');
-
-            if ($name === '') {
-                continue;
-            }
-
-            $suggestions[] = [
-                'name' => $name,
-                'inn' => $this->getScalarString($company['inn'] ?? ''),
-                'kpp' => $this->getScalarString($company['kpp'] ?? ''),
-                'ogrn' => $this->getScalarString($company['ogrn'] ?? ''),
-                'address' => $this->getScalarString($address['unrestricted_value'] ?? ''),
-            ];
-        }
-
-        return [
-            'status' => 'ok',
-            'suggestions' => $suggestions,
-        ];
+        return DadataResponse::normalizeSuggestions($data);
     }
 
     /**
@@ -277,14 +218,6 @@ class Dadata extends Controller
         $_SESSION[$sessionKey][$siteId] = $siteRequests;
 
         return false;
-    }
-
-    /**
-     * Безопасно преобразует скалярное значение ответа DaData в строку.
-     */
-    private function getScalarString(mixed $value): string
-    {
-        return is_scalar($value) ? (string) $value : '';
     }
 
     /**
