@@ -96,6 +96,26 @@ final class DadataResponse
     }
 
     /**
+     * Преобразует HTTP-код DaData в безопасное пользовательское сообщение.
+     */
+    public static function getHttpErrorMessage(int $status): string
+    {
+        if ($status === 401 || $status === 403) {
+            return 'DaData отклонила API-ключ. Проверьте настройки модуля';
+        }
+
+        if ($status === 429) {
+            return 'Превышен лимит запросов DaData. Повторите попытку позже';
+        }
+
+        if ($status >= 500) {
+            return 'Сервис DaData временно недоступен';
+        }
+
+        return 'Ошибка при обращении к DaData';
+    }
+
+    /**
      * Безопасно преобразует скалярное значение в строку.
      */
     private static function getScalarString(mixed $value): string
