@@ -211,6 +211,75 @@ namespace {
             && \Bitrix\Main\Web\HttpClient::$instances === 0
     );
 
+    // Отсутствие API-ключа не должно расходовать лимит DaData.
+    $reset();
+    \\CodeMatrix\\InnFill\\Settings::$siteSettings['api_key'] = '';
+    $controller->findByInnAction('7707083893');
+    $check(
+        'missing API key does not consume the DaData rate limit',
+        ($_SESSION['CODEMATRIX_INNFILL_RATE_LIMIT']['s1'] ?? []) === []
+    );
+
+    // Подсказки по названию проверяются на уровне действия контроллера.
+    $reset();
+    \\Bitrix\\Main\\Web\\HttpClient::$body = json_encode([
+        'suggestions' => [[
+            'value' => 'ООО Ромашка',
+            'data' => [
+                'inn' => '7707083893',
+                'kpp' => '770701001',
+                'ogrn' => '1027700132195',
+                'address' => ['unrestricted_value' => 'Москва'],
+            ],
+        ]],
+    ], JSON_THROW_ON_ERROR);
+    $response = $controller->suggestByNameAction('  ООО Ромашка  ');
+    $request = \\Bitrix\\Main\\Web\\HttpClient::$requests[0] ?? [];
+    $requestData = json_decode($request['content'] ?? '', true);
+    $check(
+        'company-name suggestions are requested and normalized',
+        ($response['status'] ?? null) === 'ok'
+            && ($response['suggestions'][0]['name'] ?? null) === 'ООО Ромашка'
+            && ($response['suggestions'][0]['inn'] ?? null) === '7707083893'
+            && str_ends_with($request['url'] ?? '', '/suggest/party')
+            && ($requestData['query'] ?? null) === 'ООО Ромашка'
+            && ($requestData['count'] ?? null) === 7
+    );
+
+    $reset();
+    \\Bitrix\\Main\\Web\\HttpClient::$body = '{"suggestions":[]}';
+    $response = $controller->suggestByNameAction('Ром');
+    $check(
+        'empty company-name suggestions return an empty list',
+        ($response['status'] ?? null) === 'ok'
+            && ($response['suggestions'] ?? null) === []
+    );
+
+    $reset();
+    $response = $controller->suggestByNameAction('ОО');
+    $check(
+        'short company-name query is rejected before HTTP request',
+        ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_QUERY_TOO_SHORT'
+            && \\Bitrix\\Main\\Web\\HttpClient::$instances === 0
+    );
+
+    $reset();
+    $response = $controller->suggestByNameAction(str_repeat('А', 151));
+    $check(
+        'overlong company-name query has a dedicated error',
+        ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_QUERY_TOO_LONG'
+            && \\Bitrix\\Main\\Web\\HttpClient::$instances === 0
+    );
+
+    $reset();
+    \\Bitrix\\Main\\Web\\HttpClient::$status = 429;
+    \\Bitrix\\Main\\Web\\HttpClient::$body = false;
+    $response = $controller->suggestByNameAction('ООО Ромашка');
+    $check(
+        'company-name suggestion HTTP 429 is mapped to DaData rate limit',
+        ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_API_RATE_LIMIT'
+    );
+
     // 29 запросов разрешены; следующий, тридцатый, также разрешён.
     $reset();
     $_SESSION['CODEMATRIX_INNFILL_RATE_LIMIT']['s1'] = array_fill(0, 29, time());
