@@ -74,12 +74,26 @@
                 }
 
                 if (this.isNameField(input, form, mapping)) {
+                    // Новый поиск по названию снова разрешает заполнить ИНН:
+                    // ранее введённый вручную ИНН не должен блокировать автокомплит.
+                    const innField = this.getPropertyField(form, mapping.inn);
+                    if (innField) {
+                        this.manuallyEditedFields.delete(innField);
+                    }
+
                     this.handleNameInput(input, form, mapping);
                     return;
                 }
 
                 if (!this.isInnField(input, form, mapping)) {
                     return;
+                }
+
+                // Новый поиск по ИНН снова разрешает заполнить название организации.
+                // Остальные вручную изменённые реквизиты сохраняем.
+                const nameField = this.getPropertyField(form, mapping.name);
+                if (nameField) {
+                    this.manuallyEditedFields.delete(nameField);
                 }
 
                 this.ensureHint(input);
