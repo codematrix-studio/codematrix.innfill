@@ -120,7 +120,7 @@ final class Settings
 
         // Сначала подбираем незаполненные поля автоматически, затем применяем
         // сохранённые значения администратора. Ручные назначения всегда главнее.
-        $suggested = $includeSuggestions ? self::suggestMapping($personTypeId) : [];
+        $suggested = $includeSuggestions ? MappingResolver::suggest(self::getOrderProperties($personTypeId)) : [];
         $configuredIds = [];
         foreach (self::MAPPING_FIELDS as $field => $label) {
             $configuredId = filter_var($mapping[$field] ?? null, FILTER_VALIDATE_INT);
