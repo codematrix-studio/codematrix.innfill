@@ -121,6 +121,13 @@ $orderPaths = $siteId !== '' ? Settings::getOrderPaths($siteId) : [];
 
 $properties = $personTypeId > 0 ? Settings::getOrderProperties($personTypeId) : [];
 $currentMapping = $personTypeId > 0 ? Settings::getMappingForAdmin($siteId, $personTypeId) : [];
+$mappingLabels = [
+    'inn' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_INN'),
+    'name' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_NAME'),
+    'kpp' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_KPP'),
+    'ogrn' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_OGRN'),
+    'address' => Loc::getMessage('CODEMATRIX_INNFILL_FIELD_ADDRESS'),
+];
 
 $APPLICATION->SetTitle(Loc::getMessage('CODEMATRIX_INNFILL_TAB_SETTINGS_TITLE'));
 Extension::load('ui.layout-form');
@@ -280,7 +287,7 @@ if ($errorMessage !== '') {
             <input type="hidden" name="site_id" value="<?= htmlspecialcharsbx($siteId) ?>">
             <input type="hidden" name="person_type_id" value="<?= $personTypeId ?>">
 
-            <?php foreach (Settings::MAPPING_FIELDS as $field => $label): ?>
+            <?php foreach ($mappingLabels as $field => $label): ?>
                 <div class="ui-form-row">
                     <div class="ui-form-label">
                         <div class="ui-ctl-label-text"><?= htmlspecialcharsbx($label) ?></div>
