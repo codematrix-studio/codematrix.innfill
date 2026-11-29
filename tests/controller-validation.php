@@ -100,10 +100,10 @@ namespace {
         fwrite(STDOUT, sprintf("PASS: %s is rejected by the controller\n", $name));
     }
 
-    if (\Bitrix\Main\Web\\Bitrix\Main\Web\\Bitrix\Main\Web\HttpClient::$instances !== 0) {
+    if (\Bitrix\Main\Web\HttpClient::$instances !== 0) {
         fwrite(STDERR, sprintf(
             "FAIL: invalid INN created %d HTTP client(s); DaData must not be called\n",
-            \Bitrix\Main\Web\\Bitrix\Main\Web\HttpClient::$instances
+            \Bitrix\Main\Web\HttpClient::$instances
         ));
         $failed++;
     } else {
@@ -123,7 +123,7 @@ namespace {
         fwrite(STDOUT, "PASS: valid INN passes validation before Bitrix site checks\n");
     }
 
-    if (\Bitrix\Main\Web\\Bitrix\Main\Web\HttpClient::$instances !== 0) {
+    if (\Bitrix\Main\Web\HttpClient::$instances !== 0) {
         fwrite(STDERR, "FAIL: the CLI test unexpectedly created an HTTP client\n");
         $failed++;
     }
