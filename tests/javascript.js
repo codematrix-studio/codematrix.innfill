@@ -88,6 +88,7 @@ api.setNameHint = () => {};
 api.removeSuggestions = () => {};
 api.isNameField = () => false;
 api.isInnField = () => true;
+api.init();
 
 const originalFetchCompanyData = api.fetchCompanyData;
 const innInput = new FakeInput('770-708-3893');
