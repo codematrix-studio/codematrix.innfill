@@ -38,23 +38,23 @@ $languageFiles = [
 $failed = 0;
 foreach ($languageFiles as $name => $path) {
     if (!is_file($path)) {
-        fwrite(STDERR, sprintf("FAIL: %s language file is missing: %s\\n", $name, $path));
+        fwrite(STDERR, sprintf("FAIL: %s language file is missing: %s\n", $name, $path));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 foreach ($tests as $name => [$inn, $expected]) {
     $actual = InnValidator::isValid($inn);
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 if ($failed > 0) {
@@ -185,12 +185,12 @@ foreach ($mappingTests as $name => [$actual, $expected]) {
     }
 
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 $httpErrorTests = [
@@ -205,26 +205,26 @@ $httpErrorTests = [
 foreach ($httpErrorTests as $name => [$status, $expected]) {
     $actual = DadataResponse::getHttpErrorCode($status);
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, $expected, $actual));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, $expected, $actual));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 foreach ($responseTests as $name => [$actual, $expected]) {
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 if ($failed > 0) {
     exit(1);
 }
 
-fwrite(STDOUT, sprintf("All %d tests passed.\\n", count($languageFiles) + count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
+fwrite(STDOUT, sprintf("All %d tests passed.\n", count($languageFiles) + count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
