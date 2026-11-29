@@ -167,7 +167,7 @@ class Dadata extends Controller
             if ($response === false || $status < 200 || $status >= 300) {
                 return [
                     'status' => 'error',
-                    'message' => $this->getHttpErrorMessage($status),
+                    'message' => DadataResponse::getHttpErrorMessage($status),
                 ];
             }
 
