@@ -222,7 +222,24 @@ final class Settings
             throw new InvalidArgumentException((string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_PERSON_TYPE_SITE_MISMATCH'));
         }
 
-        $normalized = MappingResolver::normalizeInput($mapping);
+        try {
+            $normalized = MappingResolver::normalizeInput($mapping);
+        } catch (InvalidArgumentException $exception) {
+            $errorCode = $exception->getMessage();
+
+            if (str_starts_with($errorCode, 'INVALID_PROPERTY_ID:')) {
+                $field = substr($errorCode, strlen('INVALID_PROPERTY_ID:'));
+                $fieldLabel = Loc::getMessage('CODEMATRIX_INNFILL_FIELD_' . strtoupper($field));
+                $message = str_replace('#FIELD#', (string) $fieldLabel, (string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_INVALID_PROPERTY_ID'));
+                throw new InvalidArgumentException($message, 0, $exception);
+            }
+
+            if ($errorCode === 'DUPLICATE_PROPERTY_ID') {
+                throw new InvalidArgumentException((string) Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_DUPLICATE_PROPERTY'), 0, $exception);
+            }
+
+            throw $exception;
+        }
         $propertyIds = array_values($normalized);
 
         if ($propertyIds !== []) {
