@@ -46,7 +46,7 @@ class codematrix_innfill extends CModule
         // Не регистрируем модуль, если клиентские файлы не удалось установить.
         if (!$this->InstallFiles()) {
             $APPLICATION->ThrowException(
-                'Не удалось установить JavaScript-файл модуля. Проверьте наличие исходного файла и права на запись в /bitrix/js.'
+                (string) Loc::getMessage('CODEMATRIX_INNFILL_INSTALL_JS_FAILED')
             );
 
             return false;
