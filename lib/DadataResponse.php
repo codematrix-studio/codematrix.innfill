@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CodeMatrix\\InnFill;
+namespace CodeMatrix\InnFill;
 
 /**
  * Нормализует ответы API DaData в структуру, используемую контроллером.
