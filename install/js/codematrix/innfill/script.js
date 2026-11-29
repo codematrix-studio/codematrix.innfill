@@ -38,6 +38,7 @@
         lastValues: new WeakMap(),
         nameTimers: new WeakMap(),
         nameRequests: new WeakMap(),
+        manuallyEditedFields: new WeakSet(),
 
         init: function () {
             this.addHintsToForms();
@@ -56,6 +57,14 @@
                 const mapping = this.getFormMapping(form);
                 if (!mapping) {
                     return;
+                }
+
+                // Сохраняем поля, которые пользователь изменил вручную: поздний ответ DaData
+                // не должен перезаписывать введённые им значения.
+                if (event.isTrusted && Object.keys(mapping).some((fieldName) =>
+                    this.getPropertyField(form, mapping[fieldName]) === input
+                )) {
+                    this.manuallyEditedFields.add(input);
                 }
 
                 if (this.isNameField(input, form, mapping)) {
@@ -461,7 +470,7 @@
                 }
 
                 const field = this.getPropertyField(form, mapping[fieldName]);
-                if (!field || field.disabled || field.readOnly) {
+                if (!field || field.disabled || field.readOnly || this.manuallyEditedFields.has(field)) {
                     return;
                 }
 
