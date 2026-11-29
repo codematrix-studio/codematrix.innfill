@@ -83,6 +83,9 @@ const mapping = window.CodeMatrixInnFillConfig.mappings['1'];
 const form = {
     contains() {
         return true;
+    },
+    querySelector() {
+        return null;
     }
 };
 
