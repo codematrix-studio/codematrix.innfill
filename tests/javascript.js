@@ -260,19 +260,23 @@ const orderFields = {
     10: new FakeInput('7707083893'),
     11: new FakeInput(''),
     12: new FakeInput(''),
-    13: new FakeInput('')
+    13: new FakeInput(''),
+    14: new FakeInput('')
 };
 mapping.address = 12;
 mapping.kpp = 13;
+mapping.ogrn = 14;
 
 const selectedNameInput = orderFields[11];
 const selectedInnInput = orderFields[10];
 const selectedAddressInput = orderFields[12];
 const selectedKppInput = orderFields[13];
+const selectedOgrnInput = orderFields[14];
 selectedInnInput.form = form;
 selectedNameInput.form = form;
 selectedAddressInput.form = form;
 selectedKppInput.form = form;
+selectedOgrnInput.form = form;
 const suggestionsParent = new FakeElement('div');
 selectedNameInput.parentNode = suggestionsParent;
 selectedNameInput.value = 'ООО Ромашка';
@@ -288,7 +292,8 @@ api.renderSuggestions(selectedNameInput, form, mapping, [{
     name: 'ООО Ромашка',
     inn: '7707083893',
     address: 'Москва',
-    kpp: '770701001'
+    kpp: '770701001',
+    ogrn: '1027700132195'
 }]);
 
 const suggestionsList = suggestionsParent.querySelector('.cm-innfill-suggestions');
@@ -302,10 +307,13 @@ assert.equal(selectedNameInput.value, 'ООО Ромашка', 'selection should
 assert.equal(selectedInnInput.value, '7707083893', 'selection should populate INN');
 assert.equal(selectedAddressInput.value, 'Москва', 'selection should populate address');
 assert.equal(selectedKppInput.value, '770701001', 'selection should populate KPP');
+assert.equal(selectedOgrnInput.value, '1027700132195', 'selection should populate OGRN');
 
 // Повторный явный выбор другой организации должен обновить все реквизиты,
 // даже если КПП ранее редактировался вручную, и обновить подсказки обоих полей.
 api.manuallyEditedFields.add(selectedKppInput);
+api.timers.set(selectedInnInput, 987);
+const pendingInnRequestId = api.requests.get(selectedInnInput) || 0;
 selectedNameInput.lastHint = '✓ Выбрана организация: АО "ТБАНК"';
 selectedInnInput.lastHint = '✓ Реквизиты заполнены: АО "ТБАНК"';
 api.setNameHint = (input, message) => {
@@ -317,8 +325,9 @@ api.setHint = (input, message) => {
 api.renderSuggestions(selectedNameInput, form, mapping, [{
     name: 'ООО Новая организация',
     inn: '500100732259',
-    address: 'Санкт-Петербург',
-    kpp: '780101001'
+    address: '',
+    kpp: '780101001',
+    ogrn: ''
 }]);
 const secondSuggestionsList = suggestionsParent.querySelector('.cm-innfill-suggestions');
 assert.ok(secondSuggestionsList, 'new company suggestions should be rendered');
@@ -328,6 +337,10 @@ secondSuggestionsList.children[0].listeners.click({
 assert.equal(selectedNameInput.value, 'ООО Новая организация', 'new selection should replace company name');
 assert.equal(selectedInnInput.value, '500100732259', 'new selection should replace INN');
 assert.equal(selectedKppInput.value, '780101001', 'explicit selection should replace previously edited KPP');
+assert.equal(selectedAddressInput.value, '', 'selection should clear the previous address when DaData returns an empty value');
+assert.equal(selectedOgrnInput.value, '', 'selection should clear the previous OGRN when DaData returns an empty value');
+assert.ok(api.requests.get(selectedInnInput) > pendingInnRequestId, 'explicit selection should invalidate a pending INN lookup');
+assert.equal(api.timers.has(selectedInnInput), false, 'explicit selection should clear a pending INN timer');
 assert.match(selectedNameInput.lastHint, /ООО Новая организация/, 'name hint should show the newly selected company');
 assert.match(selectedInnInput.lastHint, /ООО Новая организация/, 'INN hint should show the newly selected company');
 
@@ -339,14 +352,22 @@ api.manuallyEditedFields.add(manuallyEditedName);
 api.getPropertyField = (currentForm, propertyId) => orderFields[propertyId] || null;
 api.isNameField = (input, currentForm, currentMapping) => input === orderFields[currentMapping.name];
 api.isInnField = (input, currentForm, currentMapping) => input === orderFields[currentMapping.inn];
+const previousNameRequestId = api.nameRequests.get(manuallyEditedName) || 0;
+api.nameTimers.set(manuallyEditedName, 654);
 listeners.input({ target: selectedInnInput, isTrusted: true });
 assert.equal(api.manuallyEditedFields.has(manuallyEditedName), false, 'new INN lookup should release the company name for autofill');
+assert.ok(api.nameRequests.get(manuallyEditedName) > previousNameRequestId, 'INN input should invalidate pending name suggestions');
+assert.equal(api.nameTimers.has(manuallyEditedName), false, 'INN input should clear the pending name timer');
 
 // Повторный поиск по названию должен снова разрешать заполнение ИНН,
 // даже если пользователь ранее редактировал его вручную.
 api.manuallyEditedFields.add(selectedInnInput);
+const previousInnRequestId = api.requests.get(selectedInnInput) || 0;
+api.timers.set(selectedInnInput, 321);
 listeners.input({ target: selectedNameInput, isTrusted: true });
 assert.equal(api.manuallyEditedFields.has(selectedInnInput), false, 'new name lookup should release the INN for autofill');
+assert.ok(api.requests.get(selectedInnInput) > previousInnRequestId, 'name input should invalidate pending INN responses');
+assert.equal(api.timers.has(selectedInnInput), false, 'name input should clear the pending INN timer');
 scheduled.length = 0;
 
 // Несколько циклов ручного изменения названия и повторного ввода того же ИНН.
@@ -385,10 +406,12 @@ api.fillOrderFields({
     name: 'ООО Ромашка',
     inn: '7707083893',
     address: 'Адрес из DaData',
-    kpp: '770701001'
+    kpp: '770701001',
+    ogrn: '1027700132195'
 }, selectedInnInput, form, mapping, 'inn');
 assert.equal(manuallyEditedAddress.value, 'Адрес, введённый вручную', 'manual address must be preserved');
 assert.equal(selectedKppInput.value, '770701001', 'untouched fields should still be autofilled');
+assert.equal(selectedOgrnInput.value, '1027700132195', 'OGRN should be autofilled like other mapped fields');
 api.isInnField = () => true;
 assert.equal(suggestionsParent.querySelector('.cm-innfill-suggestions'), null, 'selection should close suggestions');
 
