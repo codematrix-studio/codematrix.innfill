@@ -158,6 +158,14 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось определить сайт'];
         }
 
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => 'Слишком много запросов. Подождите минуту и попробуйте снова',
+            ];
+        }
+
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
             return ['status' => 'error', 'message' => 'Автозаполнение отключено для этого сайта'];
