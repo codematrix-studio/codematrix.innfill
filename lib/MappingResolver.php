@@ -64,6 +64,10 @@ final class MappingResolver
                 continue;
             }
 
+            if (!is_int($rawId) && !is_string($rawId)) {
+                throw new InvalidArgumentException('Некорректный ID свойства для поля «' . $label . '».');
+            }
+
             $propertyId = filter_var($rawId, FILTER_VALIDATE_INT);
             if ($propertyId === false || $propertyId < 1) {
                 throw new InvalidArgumentException('Некорректный ID свойства для поля «' . $label . '».');
