@@ -229,6 +229,16 @@ class FakeElement {
 
 document.createElement = (tagName) => new FakeElement(tagName);
 
+api.removeSuggestions = function (input) {
+    if (!input.parentNode) {
+        return;
+    }
+    const list = input.parentNode.querySelector('.cm-innfill-suggestions');
+    if (list) {
+        list.remove();
+    }
+};
+
 const orderFields = {
     10: new FakeInput('7707083893'),
     11: new FakeInput(''),
