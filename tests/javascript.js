@@ -36,6 +36,11 @@ class FakeInput {
     closest(selector) {
         return selector === 'form' ? this.form : null;
     }
+
+    dispatchEvent(event) {
+        this.lastDispatchedEvent = event;
+        return true;
+    }
 }
 
 class FakeTextArea extends FakeInput {}
@@ -160,6 +165,7 @@ assert.equal(requestedAction, null, 'short company name should not call the API'
 
 
 // Проверка выбора организации из подсказок и заполнения полей заказа.
+(async () => {
 class FakeElement {
     constructor(tagName) {
         this.tagName = tagName;
@@ -343,3 +349,7 @@ assert.equal(
 );
 
 process.stdout.write('All JavaScript behavior tests passed.\n');
+})().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});
