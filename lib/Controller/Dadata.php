@@ -10,6 +10,7 @@ use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Web\HttpClient;
 use Bitrix\Main\Web\Json;
 use CodeMatrix\InnFill\Settings;
+use CodeMatrix\InnFill\DadataResponse;
 use CodeMatrix\InnFill\InnValidator;
 
 /**
