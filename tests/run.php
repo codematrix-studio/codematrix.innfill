@@ -153,12 +153,12 @@ foreach ($mappingTests as $name => [$actual, $expected]) {
     }
 
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, var_export($expected, true), var_export($actual, true)));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, var_export($expected, true), var_export($actual, true)));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 $httpErrorTests = [
@@ -173,12 +173,12 @@ $httpErrorTests = [
 foreach ($httpErrorTests as $name => [$status, $expected]) {
     $actual = DadataResponse::getHttpErrorMessage($status);
     if ($actual !== $expected) {
-        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\\n", $name, $expected, $actual));
+        fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, $expected, $actual));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 foreach ($responseTests as $name => [$actual, $expected]) {
