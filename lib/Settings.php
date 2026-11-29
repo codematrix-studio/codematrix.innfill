@@ -23,13 +23,7 @@ final class Settings
     private const SUPPORTED_PROPERTY_TYPES = ['STRING', 'TEXT', 'TEXTAREA'];
 
     /** @var array<string, string> Поля DaData, доступные для сопоставления. */
-    public const MAPPING_FIELDS = [
-        'inn' => 'ИНН',
-        'name' => 'Название организации',
-        'kpp' => 'КПП',
-        'ogrn' => 'ОГРН',
-        'address' => 'Юридический адрес',
-    ];
+    public const MAPPING_FIELDS = MappingResolver::FIELDS;
 
     /**
      * Возвращает настройки сайта с поддержкой старых глобальных параметров.
@@ -111,7 +105,7 @@ final class Settings
 
         // Если настройки ещё не сохранялись, публичная часть использует автоподбор.
         if ($value === null) {
-            return $includeSuggestions ? self::suggestMapping($personTypeId) : [];
+            return $includeSuggestions ? MappingResolver::suggest(self::getOrderProperties($personTypeId)) : [];
         }
 
         $mapping = [];
@@ -213,91 +207,6 @@ final class Settings
     }
 
     /**
-     * Подбирает свойства заказа по известным символьным кодам и названиям.
-     *
-     * Для каждого реквизита выбирается только однозначное совпадение.
-     * Одно свойство не может быть предложено сразу для нескольких полей.
-     *
-     * @return array<string, int>
-     */
-    private static function suggestMapping(int $personTypeId): array
-    {
-        $properties = self::getOrderProperties($personTypeId);
-        $aliases = [
-            'inn' => [
-                'codes' => ['INN'],
-                'names' => ['ИНН'],
-            ],
-            'name' => [
-                'codes' => ['COMPANY', 'COMPANY_NAME', 'ORGANIZATION', 'ORGANIZATION_NAME'],
-                'names' => ['Название организации', 'Наименование организации', 'Компания', 'Организация'],
-            ],
-            'kpp' => [
-                'codes' => ['KPP'],
-                'names' => ['КПП'],
-            ],
-            'ogrn' => [
-                'codes' => ['OGRN'],
-                'names' => ['ОГРН'],
-            ],
-            'address' => [
-                'codes' => ['ADDRESS_LEGAL', 'LEGAL_ADDRESS'],
-                'names' => ['Юридический адрес', 'Адрес организации', 'Адрес юридический'],
-            ],
-        ];
-
-        $suggested = [];
-        $usedPropertyIds = [];
-
-        foreach ($aliases as $field => $fieldAliases) {
-            $matches = [];
-
-            // Символьный код надёжнее отображаемого названия.
-            foreach ($properties as $property) {
-                $code = strtoupper(trim($property['CODE']));
-                if ($code !== '' && in_array($code, $fieldAliases['codes'], true)) {
-                    $matches[(int) $property['ID']] = true;
-                }
-            }
-
-            // Название используем только если по коду совпадений нет.
-            if ($matches === []) {
-                foreach ($properties as $property) {
-                    $name = self::normalizePropertyName($property['NAME']);
-                    foreach ($fieldAliases['names'] as $alias) {
-                        if ($name === self::normalizePropertyName($alias)) {
-                            $matches[(int) $property['ID']] = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $availableMatches = array_diff_key($matches, $usedPropertyIds);
-            if (count($availableMatches) !== 1) {
-                continue;
-            }
-
-            $propertyId = (int) array_key_first($availableMatches);
-            $suggested[$field] = $propertyId;
-            $usedPropertyIds[$propertyId] = true;
-        }
-
-        return $suggested;
-    }
-
-    /**
-     * Нормализует название свойства для точного сравнения.
-     */
-    private static function normalizePropertyName(string $name): string
-    {
-        $name = mb_strtolower(trim($name), 'UTF-8');
-        $name = str_replace('ё', 'е', $name);
-
-        return preg_replace('/[^a-zа-я0-9]+/u', '', $name) ?? '';
-    }
-
-    /**
      * Проверяет и сохраняет сопоставление свойств заказа.
      *
      * @param array<string, mixed> $mapping
@@ -310,27 +219,8 @@ final class Settings
             throw new InvalidArgumentException('Выбранный тип плательщика не относится к указанному сайту.');
         }
 
-        $normalized = [];
-        $propertyIds = [];
-
-        foreach (self::MAPPING_FIELDS as $field => $label) {
-            $rawId = $mapping[$field] ?? '';
-            if ($rawId === '' || $rawId === null || $rawId === '0' || $rawId === 0) {
-                continue;
-            }
-
-            $propertyId = filter_var($rawId, FILTER_VALIDATE_INT);
-            if ($propertyId === false || $propertyId < 1) {
-                throw new InvalidArgumentException('Некорректный ID свойства для поля «' . $label . '».');
-            }
-
-            $normalized[$field] = $propertyId;
-            $propertyIds[] = $propertyId;
-        }
-
-        if (count($propertyIds) !== count(array_unique($propertyIds))) {
-            throw new InvalidArgumentException('Одно свойство заказа нельзя назначить нескольким полям DaData.');
-        }
+        $normalized = MappingResolver::normalizeInput($mapping);
+        $propertyIds = array_values($normalized);
 
         if ($propertyIds !== []) {
             $properties = OrderPropsTable::getList([
