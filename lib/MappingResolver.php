@@ -64,7 +64,7 @@ final class MappingResolver
 
             $propertyId = filter_var($rawId, FILTER_VALIDATE_INT);
             if ($propertyId === false || $propertyId < 1) {
-                throw new InvalidArgumentException('Некорректный ID свойства для поля «' . $label . '».');
+                throw new InvalidArgumentException('INVALID_PROPERTY_ID:' . $field);
             }
 
             $normalized[$field] = $propertyId;
