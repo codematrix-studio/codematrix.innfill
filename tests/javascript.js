@@ -299,6 +299,26 @@ assert.equal(selectedInnInput.value, '7707083893', 'selection should populate IN
 assert.equal(selectedAddressInput.value, 'Москва', 'selection should populate address');
 assert.equal(selectedKppInput.value, '770701001', 'selection should populate KPP');
 
+// Повторный поиск по ИНН должен снова разрешать заполнение названия,
+// даже если пользователь ранее редактировал его вручную.
+const manuallyEditedName = selectedNameInput;
+manuallyEditedName.value = 'Название вручную';
+api.manuallyEditedFields.add(manuallyEditedName);
+api.getPropertyField = (currentForm, propertyId) => orderFields[propertyId] || null;
+api.isNameField = (input, currentForm, currentMapping) => input === orderFields[currentMapping.name];
+api.isInnField = (input, currentForm, currentMapping) => input === orderFields[currentMapping.inn];
+listeners.input({ target: selectedInnInput, isTrusted: true });
+assert.equal(api.manuallyEditedFields.has(manuallyEditedName), false, 'new INN lookup should release the company name for autofill');
+
+// Повторный поиск по названию должен снова разрешать заполнение ИНН,
+// даже если пользователь ранее редактировал его вручную.
+api.manuallyEditedFields.add(selectedInnInput);
+listeners.input({ target: selectedNameInput, isTrusted: true });
+assert.equal(api.manuallyEditedFields.has(selectedInnInput), false, 'new name lookup should release the INN for autofill');
+
+// Ручные изменения прочих реквизитов по-прежнему защищены.
+assert.equal(api.manuallyEditedFields.has(manuallyEditedAddress), true, 'manual address must remain protected');
+
 // Ручной ввод в реквизит не должен быть перезаписан последующим автозаполнением.
 const manuallyEditedAddress = new FakeInput('Адрес, введённый вручную');
 manuallyEditedAddress.form = form;
