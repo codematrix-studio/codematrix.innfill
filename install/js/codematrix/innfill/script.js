@@ -276,7 +276,7 @@
                     input,
                     query === ''
                         ? messages.nameIntro
-                        : messages.nameMinChars.replace('#COUNT#', 3 - query.length)
+                        : (messages.nameMinChars || 'Введите ещё #COUNT# символа для поиска.').replace('#COUNT#', 3 - query.length)
                 );
                 return;
             }
@@ -354,7 +354,7 @@
                     this.fillOrderFields(company, input, form, mapping, 'name');
                     input.value = company.name;
                     input.dispatchEvent(new Event('change', { bubbles: true }));
-                    this.setNameHint(input, messages.selectedCompany.replace('#NAME#', company.name), '#2e7d32');
+                    this.setNameHint(input, (messages.selectedCompany || '✓ Выбрана организация: #NAME#').replace('#NAME#', company.name), '#2e7d32');
                 });
 
                 list.appendChild(option);
@@ -407,7 +407,7 @@
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
-                    this.setHint(innInput, messages.innFilled.replace('#NAME#', response.data.data.name), '#2e7d32');
+                    this.setHint(innInput, (messages.innFilled || '✓ Реквизиты заполнены: #NAME#').replace('#NAME#', response.data.data.name), '#2e7d32');
                 } else if (response.data && response.data.status === 'not_found') {
                     this.setHint(innInput, messages.innNotFound, '#d32f2f');
                 } else if (response.data && response.data.message) {
