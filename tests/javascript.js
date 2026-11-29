@@ -281,6 +281,22 @@ assert.equal(selectedNameInput.value, 'ООО Ромашка', 'selection should
 assert.equal(selectedInnInput.value, '7707083893', 'selection should populate INN');
 assert.equal(selectedAddressInput.value, 'Москва', 'selection should populate address');
 assert.equal(selectedKppInput.value, '770701001', 'selection should populate KPP');
+
+// Ручной ввод в реквизит не должен быть перезаписан последующим автозаполнением.
+const manuallyEditedAddress = new FakeInput('Адрес, введённый вручную');
+manuallyEditedAddress.form = form;
+orderFields[12] = manuallyEditedAddress;
+api.isInnField = () => false;
+listeners.input({ target: manuallyEditedAddress, isTrusted: true });
+api.fillOrderFields({
+    name: 'ООО Ромашка',
+    inn: '7707083893',
+    address: 'Адрес из DaData',
+    kpp: '770701001'
+}, selectedInnInput, form, mapping, 'inn');
+assert.equal(manuallyEditedAddress.value, 'Адрес, введённый вручную', 'manual address must be preserved');
+assert.equal(selectedKppInput.value, '770701001', 'untouched fields should still be autofilled');
+api.isInnField = () => true;
 assert.equal(suggestionsParent.querySelector('.cm-innfill-suggestions'), null, 'selection should close suggestions');
 
 // Проверка, что ответ поиска по ИНН, пришедший после нового ввода, игнорируется.
