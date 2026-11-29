@@ -55,11 +55,11 @@ $responseTests = [
     ],
     'find by INN: malformed root' => [
         DadataResponse::normalizeByInn(null),
-        ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'],
+        ['status' => 'error', 'code' => 'INVALID_RESPONSE'],
     ],
     'find by INN: malformed company' => [
         DadataResponse::normalizeByInn(['suggestions' => [['value' => 'ООО Ромашка']]]),
-        ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'],
+        ['status' => 'error', 'code' => 'INVALID_RESPONSE'],
     ],
     'find by INN: optional values are empty when absent' => [
         DadataResponse::normalizeByInn(['suggestions' => [['value' => 'ИП Иванов', 'data' => []]]]),
@@ -82,7 +82,7 @@ $responseTests = [
     ],
     'suggestions: malformed root' => [
         DadataResponse::normalizeSuggestions(['suggestions' => 'invalid']),
-        ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'],
+        ['status' => 'error', 'code' => 'INVALID_RESPONSE'],
     ],
     'suggestions: non-scalar fields are ignored' => [
         DadataResponse::normalizeSuggestions(['suggestions' => [[
@@ -168,16 +168,16 @@ foreach ($mappingTests as $name => [$actual, $expected]) {
 }
 
 $httpErrorTests = [
-    'HTTP 401' => [401, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
-    'HTTP 403' => [403, 'DaData отклонила API-ключ. Проверьте настройки модуля'],
-    'HTTP 429' => [429, 'Превышен лимит запросов DaData. Повторите попытку позже'],
-    'HTTP 500' => [500, 'Сервис DaData временно недоступен'],
-    'HTTP 503' => [503, 'Сервис DaData временно недоступен'],
-    'HTTP 400' => [400, 'Ошибка при обращении к DaData'],
+    'HTTP 401' => [401, 'API_KEY_REJECTED'],
+    'HTTP 403' => [403, 'API_KEY_REJECTED'],
+    'HTTP 429' => [429, 'API_RATE_LIMIT'],
+    'HTTP 500' => [500, 'SERVICE_UNAVAILABLE'],
+    'HTTP 503' => [503, 'SERVICE_UNAVAILABLE'],
+    'HTTP 400' => [400, 'HTTP_ERROR'],
 ];
 
 foreach ($httpErrorTests as $name => [$status, $expected]) {
-    $actual = DadataResponse::getHttpErrorMessage($status);
+    $actual = DadataResponse::getHttpErrorCode($status);
     if ($actual !== $expected) {
         fwrite(STDERR, sprintf("FAIL: %s (expected %s, got %s)\n", $name, $expected, $actual));
         $failed++;
