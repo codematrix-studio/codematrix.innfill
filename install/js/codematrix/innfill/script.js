@@ -3,6 +3,7 @@ BX.ready(function () {
 
     const config = window.CodeMatrixInnFillConfig || {};
     const mappings = config.mappings || {};
+    const messages = config.messages || {};
 
     if (!Object.keys(mappings).length) {
         return;
@@ -60,16 +61,16 @@ BX.ready(function () {
                 input.style.opacity = '1';
 
                 if (!inn) {
-                    this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
+                    this.setHint(input, messages.innIntro);
                     return;
                 }
 
                 if (!this.isValidInnLength(inn)) {
-                    this.setHint(input, 'Введите ИНН полностью: 10 цифр для организации или 12 для ИП.');
+                    this.setHint(input, messages.innLength);
                     return;
                 }
 
-                this.setHint(input, 'Проверяем ИНН…');
+                this.setHint(input, messages.checkingInn);
 
                 const timer = setTimeout(() => {
                     this.fetchCompanyData(inn, input, form, mapping);
@@ -117,7 +118,7 @@ BX.ready(function () {
             hint.className = 'cm-innfill-hint';
             hint.setAttribute('aria-live', 'polite');
             hint.style.cssText = 'font-size: 12px; line-height: 1.4; margin-top: 4px; color: #6b7280;';
-            hint.textContent = 'Введите ИНН — реквизиты организации заполнятся автоматически.';
+            hint.textContent = messages.innIntro;
             input.parentNode.insertBefore(hint, input.nextSibling);
         },
 
@@ -167,10 +168,10 @@ BX.ready(function () {
 
                     if (type === 'inn') {
                         this.lastValues.delete(input);
-                        this.setHint(input, 'Введите ИНН — реквизиты организации заполнятся автоматически.');
+                        this.setHint(input, messages.innIntro);
                     } else {
                         this.removeSuggestions(input);
-                        this.setNameHint(input, 'Начните вводить название организации и выберите подходящий вариант.');
+                        this.setNameHint(input, messages.nameIntro);
                     }
                 });
             });
@@ -238,7 +239,7 @@ BX.ready(function () {
             hint.className = 'cm-innfill-name-hint';
             hint.setAttribute('aria-live', 'polite');
             hint.style.cssText = 'font-size:12px; line-height:1.4; margin-top:4px; color:#6b7280;';
-            hint.textContent = 'Начните вводить название организации и выберите подходящий вариант.';
+            hint.textContent = messages.nameIntro;
             input.parentNode.insertBefore(hint, input.nextSibling);
         },
 
@@ -274,13 +275,13 @@ BX.ready(function () {
                 this.setNameHint(
                     input,
                     query === ''
-                        ? 'Начните вводить название организации и выберите подходящий вариант.'
-                        : 'Введите ещё ' + (3 - query.length) + ' символа для поиска.'
+                        ? messages.nameIntro
+                        : messages.nameMinChars.replace('#COUNT#', 3 - query.length)
                 );
                 return;
             }
 
-            this.setNameHint(input, 'Ищем организации…');
+            this.setNameHint(input, messages.nameSearching);
 
             const timer = setTimeout(() => {
                 BX.ajax.runAction('codematrix:innfill.Dadata.suggestByName', {
@@ -295,7 +296,7 @@ BX.ready(function () {
 
                     const payload = response.data || {};
                     if (payload.status !== 'ok') {
-                        this.setNameHint(input, payload.message || 'Не удалось выполнить поиск организации.', '#d32f2f');
+                        this.setNameHint(input, payload.message || messages.searchFailed, '#d32f2f');
                         return;
                     }
 
@@ -303,7 +304,7 @@ BX.ready(function () {
                     this.renderSuggestions(input, form, mapping, suggestions);
                     this.setNameHint(
                         input,
-                        suggestions.length ? 'Выберите организацию из списка.' : 'Организации не найдены.'
+                        suggestions.length ? messages.chooseCompany : messages.noCompanies
                     );
                 }).catch(() => {
                     if (this.nameRequests.get(input) === requestId
@@ -311,7 +312,7 @@ BX.ready(function () {
                         && form.contains(input)
                         && this.getFormMapping(form) === mapping
                         && this.isNameField(input, form, mapping)) {
-                        this.setNameHint(input, 'Не удалось получить подсказки DaData. Попробуйте ещё раз.', '#d32f2f');
+                        this.setNameHint(input, messages.suggestionFailed, '#d32f2f');
                     }
                     // Ошибка устаревшего запроса не должна менять состояние формы.
                     // Ошибка подсказок не должна мешать ручному заполнению формы.
@@ -337,7 +338,7 @@ BX.ready(function () {
                 option.type = 'button';
                 option.setAttribute('role', 'option');
                 option.style.cssText = 'display:block; width:100%; padding:9px 12px; border:0; border-bottom:1px solid #edf0f2; background:#fff; color:#333; text-align:left; cursor:pointer; font:inherit;';
-                option.textContent = company.name + (company.inn ? ' · ИНН ' + company.inn : '');
+                option.textContent = company.name + (company.inn ? messages.innLabel + company.inn : '');
                 option.addEventListener('mouseenter', () => {
                     option.style.background = '#f5f7f8';
                 });
@@ -353,7 +354,7 @@ BX.ready(function () {
                     this.fillOrderFields(company, input, form, mapping, 'name');
                     input.value = company.name;
                     input.dispatchEvent(new Event('change', { bubbles: true }));
-                    this.setNameHint(input, '✓ Выбрана организация: ' + company.name, '#2e7d32');
+                    this.setNameHint(input, messages.selectedCompany.replace('#NAME#', company.name), '#2e7d32');
                 });
 
                 list.appendChild(option);
@@ -406,9 +407,9 @@ BX.ready(function () {
 
                 if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
-                    this.setHint(innInput, '✓ Реквизиты заполнены: ' + response.data.data.name, '#2e7d32');
+                    this.setHint(innInput, messages.innFilled.replace('#NAME#', response.data.data.name), '#2e7d32');
                 } else if (response.data && response.data.status === 'not_found') {
-                    this.setHint(innInput, 'Организация с таким ИНН не найдена', '#d32f2f');
+                    this.setHint(innInput, messages.innNotFound, '#d32f2f');
                 } else if (response.data && response.data.message) {
                     this.lastValues.delete(innInput);
                     this.setHint(innInput, response.data.message, '#d32f2f');
@@ -421,7 +422,7 @@ BX.ready(function () {
                     && this.isInnField(innInput, form, mapping)) {
                     this.lastValues.delete(innInput);
                     innInput.style.opacity = '1';
-                    this.setHint(innInput, 'Не удалось получить данные DaData. Попробуйте ещё раз.', '#d32f2f');
+                    this.setHint(innInput, messages.dataFailed, '#d32f2f');
                 }
             });
         },
