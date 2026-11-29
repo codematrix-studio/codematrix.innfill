@@ -103,7 +103,7 @@ api.fetchCompanyData = (inn) => {
     normalizedInn = inn;
 };
 
-listeners.input({ target: innInput });
+listeners.input({ target: innInput, isTrusted: true });
 assert.equal(scheduled.length, 1, 'valid-length INN should schedule a lookup');
 scheduled.shift()();
 assert.equal(normalizedInn, '7707083893', 'input handler should send digits only');
@@ -161,6 +161,20 @@ shortNameInput.form = form;
 api.handleNameInput(shortNameInput, form, mapping);
 assert.equal(scheduled.length, 0, 'short company name should not schedule a search');
 assert.equal(requestedAction, null, 'short company name should not call the API');
+
+// Синтетическое событие input от автозаполнения не должно запускать новый поиск.
+const syntheticNameInput = new FakeInput('ООО Ромашка');
+syntheticNameInput.form = form;
+api.getPropertyField = (currentForm, propertyId) => propertyId === mapping.name
+    ? syntheticNameInput
+    : requestInput;
+const scheduledBeforeSyntheticInput = scheduled.length;
+listeners.input({ target: syntheticNameInput, isTrusted: false });
+assert.equal(
+    scheduled.length,
+    scheduledBeforeSyntheticInput,
+    'synthetic input events must not start additional DaData requests'
+);
 
 
 
