@@ -9,9 +9,12 @@ use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Web\HttpClient;
 use Bitrix\Main\Web\Json;
+use Bitrix\Main\Localization\Loc;
 use CodeMatrix\InnFill\Settings;
 use CodeMatrix\InnFill\DadataResponse;
 use CodeMatrix\InnFill\InnValidator;
+
+Loc::loadMessages(__FILE__);
 
 /**
  * Контроллер запросов к API DaData.
@@ -55,30 +58,30 @@ class Dadata extends Controller
         $inn = preg_replace('/\D+/', '', $inn) ?? '';
 
         if (!InnValidator::isValid($inn)) {
-            return ['status' => 'error', 'message' => 'Некорректный ИНН'];
+            return self::error('INVALID_INN');
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
         if ($siteId === '') {
-            return ['status' => 'error', 'message' => 'Не удалось определить сайт'];
+            return self::error('SITE_NOT_DETECTED');
         }
 
         if ($this->isRateLimitExceeded($siteId)) {
             return [
                 'status' => 'error',
                 'code' => 'rate_limit',
-                'message' => 'Слишком много запросов. Подождите минуту и попробуйте снова',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
             ];
         }
 
         $siteSettings = Settings::getSiteSettings($siteId);
         if (!$siteSettings['enabled']) {
-            return ['status' => 'error', 'message' => 'Автозаполнение отключено для этого сайта'];
+            return self::error('DISABLED');
         }
 
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
-            return ['status' => 'error', 'message' => 'API-ключ DaData не настроен для этого сайта'];
+            return self::error('API_KEY_NOT_CONFIGURED');
         }
 
         $httpClient = new HttpClient([
@@ -99,18 +102,18 @@ class Dadata extends Controller
             if ($response === false || $status < 200 || $status >= 300) {
                 return [
                     'status' => 'error',
-                    'message' => DadataResponse::getHttpErrorMessage($status),
+                    'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_' . DadataResponse::getHttpErrorCode($status)),
                 ];
             }
 
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
-            return ['status' => 'error', 'message' => 'DaData вернула некорректный ответ'];
+            return self::error('INVALID_RESPONSE');
         } catch (\Throwable $exception) {
-            return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
+            return self::error('REQUEST_FAILED');
         }
 
-        return DadataResponse::normalizeByInn($data);
+        return self::localizeResponse(DadataResponse::normalizeByInn($data));
     }
 
     /**
@@ -123,7 +126,7 @@ class Dadata extends Controller
         $query = trim($query);
 
         if (mb_strlen($query) < 3 || mb_strlen($query) > 150) {
-            return ['status' => 'error', 'message' => 'Введите не менее трёх символов названия организации'];
+            return self::error('QUERY_TOO_SHORT');
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
@@ -178,7 +181,41 @@ class Dadata extends Controller
             return ['status' => 'error', 'message' => 'Не удалось выполнить запрос к DaData'];
         }
 
-        return DadataResponse::normalizeSuggestions($data);
+        return self::localizeResponse(DadataResponse::normalizeSuggestions($data));
+    }
+
+
+    /**
+     * Формирует локализованный ответ об ошибке.
+     *
+     * @return array{status: string, message: string}
+     */
+    private static function error(string $code): array
+    {
+        return [
+            'status' => 'error',
+            'message' => (string) Loc::getMessage('CODEMATRIX_INNFILL_DADATA_' . $code),
+        ];
+    }
+
+    /**
+     * Добавляет локализованное сообщение к ошибке нормализатора.
+     *
+     * @param array<string, mixed> $response
+     *
+     * @return array<string, mixed>
+     */
+    private static function localizeResponse(array $response): array
+    {
+        if (($response['status'] ?? '') !== 'error') {
+            return $response;
+        }
+
+        $code = (string) ($response['code'] ?? 'INVALID_RESPONSE');
+        $response['message'] = (string) Loc::getMessage('CODEMATRIX_INNFILL_DADATA_' . strtoupper($code));
+        unset($response['code']);
+
+        return $response;
     }
 
     /**
