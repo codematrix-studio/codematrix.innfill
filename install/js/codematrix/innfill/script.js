@@ -222,6 +222,15 @@
 
         invalidateFormRequests: function (form) {
             Object.values(mappings).forEach((mapping) => {
+                // Сбрасываем ручную защиту для всех реквизитов, включая КПП,
+                // ОГРН и адрес: Bitrix может переиспользовать DOM-поля при смене типа.
+                Object.values(mapping).forEach((propertyId) => {
+                    const field = this.getPropertyField(form, propertyId);
+                    if (field) {
+                        this.manuallyEditedFields.delete(field);
+                    }
+                });
+
                 [
                     { propertyId: mapping.inn, type: 'inn' },
                     { propertyId: mapping.name, type: 'name' }
