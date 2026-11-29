@@ -25,7 +25,7 @@ final class Settings
     /** @var array<int, string> Поддерживаемые текстовые типы свойств заказа. */
     private const SUPPORTED_PROPERTY_TYPES = ['STRING', 'TEXT', 'TEXTAREA'];
 
-    /** @var array<string, string> Поля DaData, доступные для сопоставления. */
+    /** @var array<int, string> Ключи полей DaData, доступные для сопоставления. */
     public const MAPPING_FIELDS = MappingResolver::FIELDS;
 
     /**
