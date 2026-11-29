@@ -306,9 +306,14 @@ BX.ready(function () {
                         suggestions.length ? 'Выберите организацию из списка.' : 'Организации не найдены.'
                     );
                 }).catch(() => {
-                    if (this.nameRequests.get(input) === requestId) {
+                    if (this.nameRequests.get(input) === requestId
+                        && input.value.trim() === query
+                        && form.contains(input)
+                        && this.getFormMapping(form) === mapping
+                        && this.isNameField(input, form, mapping)) {
                         this.setNameHint(input, 'Не удалось получить подсказки DaData. Попробуйте ещё раз.', '#d32f2f');
                     }
+                    // Ошибка устаревшего запроса не должна менять состояние формы.
                     // Ошибка подсказок не должна мешать ручному заполнению формы.
                 });
             }, 350);
@@ -409,7 +414,11 @@ BX.ready(function () {
                     this.setHint(innInput, response.data.message, '#d32f2f');
                 }
             }).catch(() => {
-                if (this.requests.get(innInput) === requestId) {
+                if (this.requests.get(innInput) === requestId
+                    && innInput.value.replace(/\\D/g, '') === inn
+                    && form.contains(innInput)
+                    && this.getFormMapping(form) === mapping
+                    && this.isInnField(innInput, form, mapping)) {
                     this.lastValues.delete(innInput);
                     innInput.style.opacity = '1';
                     this.setHint(innInput, 'Не удалось получить данные DaData. Попробуйте ещё раз.', '#d32f2f');
