@@ -109,7 +109,7 @@ class Dadata extends Controller
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
             return self::error('INVALID_RESPONSE');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return self::error('REQUEST_FAILED');
         }
 
@@ -177,7 +177,7 @@ class Dadata extends Controller
             $data = Json::decode($response);
         } catch (ArgumentException $exception) {
             return self::error('INVALID_RESPONSE');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return self::error('REQUEST_FAILED');
         }
 
