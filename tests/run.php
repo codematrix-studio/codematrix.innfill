@@ -22,7 +22,26 @@ $tests = [
     'empty value' => ['', false],
 ];
 
+$languageFiles = [
+    'Russian EventHandler translations' => __DIR__ . '/../lang/ru/lib/EventHandler.php',
+    'English EventHandler translations' => __DIR__ . '/../lang/en/lib/EventHandler.php',
+    'Russian Settings translations' => __DIR__ . '/../lang/ru/lib/Settings.php',
+    'English Settings translations' => __DIR__ . '/../lang/en/lib/Settings.php',
+    'Russian Dadata controller translations' => __DIR__ . '/../lang/ru/lib/Controller/Dadata.php',
+    'English Dadata controller translations' => __DIR__ . '/../lang/en/lib/Controller/Dadata.php',
+];
+
 $failed = 0;
+foreach ($languageFiles as $name => $path) {
+    if (!is_file($path)) {
+        fwrite(STDERR, sprintf("FAIL: %s language file is missing: %s\\n", $name, $path));
+        $failed++;
+        continue;
+    }
+
+    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+}
+
 foreach ($tests as $name => [$inn, $expected]) {
     $actual = InnValidator::isValid($inn);
     if ($actual !== $expected) {
@@ -205,4 +224,4 @@ if ($failed > 0) {
     exit(1);
 }
 
-fwrite(STDOUT, sprintf("All %d tests passed.\n", count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
+fwrite(STDOUT, sprintf("All %d tests passed.\n", count($languageFiles) + count($tests) + count($responseTests) + count($httpErrorTests) + count($mappingTests)));
