@@ -311,7 +311,8 @@ assert.equal(selectedOgrnInput.value, '1027700132195', 'selection should populat
 
 // Повторный явный выбор другой организации должен обновить все реквизиты,
 // даже если КПП ранее редактировался вручную, и обновить подсказки обоих полей.
-api.manuallyEditedFields.add(selectedKppInput);
+[selectedNameInput, selectedInnInput, selectedAddressInput, selectedKppInput, selectedOgrnInput]
+    .forEach((field) => api.manuallyEditedFields.add(field));
 api.timers.set(selectedInnInput, 987);
 const pendingInnRequestId = api.requests.get(selectedInnInput) || 0;
 selectedNameInput.lastHint = '✓ Выбрана организация: АО "ТБАНК"';
@@ -412,6 +413,26 @@ api.fillOrderFields({
 assert.equal(manuallyEditedAddress.value, 'Адрес, введённый вручную', 'manual address must be preserved');
 assert.equal(selectedKppInput.value, '770701001', 'untouched fields should still be autofilled');
 assert.equal(selectedOgrnInput.value, '1027700132195', 'OGRN should be autofilled like other mapped fields');
+
+// Ручная защита должна одинаково работать для названия, адреса, КПП и ОГРН.
+selectedNameInput.value = 'Название вручную';
+selectedKppInput.value = 'КПП вручную';
+selectedOgrnInput.value = 'ОГРН вручную';
+[ selectedNameInput, selectedKppInput, selectedOgrnInput, manuallyEditedAddress ]
+    .forEach((field) => api.manuallyEditedFields.add(field));
+api.fillOrderFields({
+    name: 'ООО Автозаполнение',
+    inn: '500100732259',
+    address: 'Новый адрес',
+    kpp: '780101001',
+    ogrn: '1167847000000'
+}, selectedInnInput, form, mapping, 'inn');
+assert.equal(selectedNameInput.value, 'Название вручную', 'manual company name should be preserved');
+assert.equal(manuallyEditedAddress.value, 'Адрес, введённый вручную', 'manual address should be preserved');
+assert.equal(selectedKppInput.value, 'КПП вручную', 'manual KPP should be preserved');
+assert.equal(selectedOgrnInput.value, 'ОГРН вручную', 'manual OGRN should be preserved');
+[ selectedNameInput, selectedKppInput, selectedOgrnInput, manuallyEditedAddress ]
+    .forEach((field) => api.manuallyEditedFields.delete(field));
 api.isInnField = () => true;
 assert.equal(suggestionsParent.querySelector('.cm-innfill-suggestions'), null, 'selection should close suggestions');
 
