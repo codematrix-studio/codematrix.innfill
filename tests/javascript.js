@@ -466,6 +466,7 @@ assert.equal(
     scheduledBeforeManualRefresh + 1,
     'a deliberate INN lookup should be scheduled after manual edits'
 );
+scheduled.length = 0;
 
 // Смена типа плательщика должна сбрасывать защиту ручных правок и таймеры
 // для всех полей, сопоставленных в текущих настройках.
