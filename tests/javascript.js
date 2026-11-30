@@ -168,7 +168,7 @@ context.BX = {
 
 const requestInput = new FakeInput('7707083893');
 requestInput.form = form;
-api.getPropertyField = () => requestInput;
+api.getPropertyField = (currentForm, propertyId) => propertyId === mapping.kpp ? kppFieldInput : requestInput;
 api.fetchCompanyData('7707083893', requestInput, form, mapping);
 
 assert.equal(requestedAction, 'codematrix:innfill.Dadata.findByInn');
