@@ -286,6 +286,7 @@ api.getPropertyField = (currentForm, propertyId) => orderFields[propertyId] || n
 api.setNameHint = (input, message) => {
     input.lastHint = message;
 };
+api.isInnField = (input) => input === selectedInnInput;
 api.fillOrderFields = api.fillOrderFields.bind(api);
 
 api.renderSuggestions(selectedNameInput, form, mapping, [{
