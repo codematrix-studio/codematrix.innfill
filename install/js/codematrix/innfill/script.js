@@ -470,8 +470,9 @@
                     const innInput = this.getPropertyField(form, mapping.inn);
                     if (selectingByInn) {
                         this.requests.set(input, (this.requests.get(input) || 0) + 1);
-                    } else {
-                        this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
+                    }
+                    if (nameInput) {
+                        this.nameRequests.set(nameInput, (this.nameRequests.get(nameInput) || 0) + 1);
                     }
                     this.removeSuggestions(input);
                     if (nameInput && nameInput !== input) {
