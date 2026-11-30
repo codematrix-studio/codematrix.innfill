@@ -18,7 +18,12 @@
         innNotFound: 'Организация с таким ИНН не найдена',
         dataFailed: 'Не удалось получить данные DaData. Попробуйте ещё раз.',
         nameMinChars: 'Введите ещё #COUNT# символа для поиска.',
-        innFilled: '✓ Реквизиты заполнены: #NAME#'
+        innFilled: '✓ Реквизиты заполнены: #NAME#',
+        kppIntro: 'Введите КПП после ИНН, чтобы найти конкретное подразделение организации.',
+        kppLength: 'КПП должен состоять из 9 цифр.',
+        kppNeedInn: 'Сначала введите ИНН организации, затем КПП её подразделения.',
+        checkingKpp: 'Ищем подразделение по ИНН и КПП…',
+        kppNotFound: 'Подразделение с таким сочетанием ИНН и КПП не найдено.'
     };
     const messages = Object.keys(messageDefaults).reduce((result, key) => {
         const value = config.messages && config.messages[key];
