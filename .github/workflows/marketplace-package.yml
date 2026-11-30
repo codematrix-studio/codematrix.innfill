@@ -35,3 +35,4 @@ jobs:
           path: .last_version.zip
           if-no-files-found: error
           retention-days: 30
+          include-hidden-files: true
