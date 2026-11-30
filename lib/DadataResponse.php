@@ -18,7 +18,7 @@ final class DadataResponse
      *
      * @return array<string, mixed>
      */
-    public static function normalizeByInn(mixed $response, string $expectedKpp = ''): array
+    public static function normalizeByInn(mixed $response): array
     {
         if (!is_array($response) || !is_array($response['suggestions'] ?? null)) {
             return self::invalidResponse();
@@ -41,10 +41,6 @@ final class DadataResponse
 
             $company = $item['data'];
             $companyKpp = self::getScalarString($company['kpp'] ?? '');
-            if ($expectedKpp !== '' && $companyKpp !== $expectedKpp) {
-                continue;
-            }
-
             $address = is_array($company['address'] ?? null) ? $company['address'] : [];
 
             $suggestions[] = [
@@ -57,9 +53,7 @@ final class DadataResponse
         }
 
         if ($suggestions === []) {
-            return $expectedKpp !== ''
-                ? ['status' => 'not_found']
-                : self::invalidResponse();
+            return self::invalidResponse();
         }
 
         // Один результат можно заполнить автоматически. Если DaData вернула
