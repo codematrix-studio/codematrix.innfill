@@ -124,7 +124,7 @@ const rowForm = {
         return element === rowInnInput || element === rowNameInput;
     },
     querySelector(selector) {
-        const match = selector.match(/data-property-id-row="(\\d+)"/);
+        const match = selector.match(/data-property-id-row="(\d+)"/);
         if (!match) {
             return null;
         }
