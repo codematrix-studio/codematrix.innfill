@@ -635,7 +635,7 @@ kppSuggestionsList.children[0].listeners.click({ preventDefault() {} });
 assert.equal(selectedKppInput.value, '7707083893', 'KPP selection should set the selected branch KPP');
 assert.equal(selectedNameInput.value, 'ПАО Сбербанк', 'KPP selection should update the company name');
 assert.equal(selectedInnInput.value, '7707083893', 'KPP selection should preserve the selected INN');
-assert.equal(selectedAddressInput.value, 'Москва, головной офис', 'KPP selection should update the address');
+assert.equal(manuallyEditedAddress.value, 'Москва, головной офис', 'KPP selection should update the address');
 assert.equal(selectedOgrnInput.value, '1027700132195', 'KPP selection should update OGRN');
 
 
