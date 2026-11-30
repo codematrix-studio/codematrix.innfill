@@ -590,7 +590,7 @@
         },
 
         handleKppInput: function (input, form, mapping) {
-            const kpp = input.value.replace(/\\D/g, '');
+            const kpp = input.value.replace(/\D/g, '');
             const previousTimer = this.kppTimers.get(input);
             if (previousTimer) {
                 clearTimeout(previousTimer);
@@ -607,13 +607,13 @@
                 return;
             }
 
-            if (!/^\\d{9}$/.test(kpp)) {
+            if (!/^\d{9}$/.test(kpp)) {
                 this.setHint(input, messages.kppLength, '#d32f2f');
                 return;
             }
 
             const innInput = this.getPropertyField(form, mapping.inn);
-            const inn = innInput ? innInput.value.replace(/\\D/g, '') : '';
+            const inn = innInput ? innInput.value.replace(/\D/g, '') : '';
             if (!this.isValidInnLength(inn)) {
                 this.setHint(input, messages.kppNeedInn);
                 return;
@@ -668,7 +668,6 @@
             sourceInput.style.opacity = '0.6';
 
             const sourceFieldName = selectingByKpp ? 'kpp' : 'inn';
-            const expectedValue = selectingByKpp ? kpp : inn;
             const isCurrentRequest = () => {
                 if (requestMap.get(sourceInput) !== requestId
                     || !form.contains(sourceInput)
@@ -679,13 +678,13 @@
                 if (selectingByKpp) {
                     const innInput = this.getPropertyField(form, mapping.inn);
                     return this.isKppField(sourceInput, form, mapping)
-                        && sourceInput.value.replace(/\\D/g, '') === kpp
+                        && sourceInput.value.replace(/\D/g, '') === kpp
                         && Boolean(innInput)
-                        && innInput.value.replace(/\\D/g, '') === inn;
+                        && innInput.value.replace(/\D/g, '') === inn;
                 }
 
                 return this.isInnField(sourceInput, form, mapping)
-                    && sourceInput.value.replace(/\\D/g, '') === inn;
+                    && sourceInput.value.replace(/\D/g, '') === inn;
             };
 
             const requestData = { inn: inn };
