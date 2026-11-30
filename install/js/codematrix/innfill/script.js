@@ -593,7 +593,6 @@
                     if (innInput) {
                         this.setHint(innInput, selectedMessage, '#2e7d32');
                     }
-                    const kppInput = this.getPropertyField(form, mapping.kpp);
                     if (kppInput) {
                         this.setHint(kppInput, selectedMessage, '#2e7d32');
                     }
