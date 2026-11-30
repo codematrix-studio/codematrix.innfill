@@ -465,11 +465,20 @@
                         return;
                     }
 
-                    this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
+                    const selectingByInn = this.isInnField(input, form, mapping);
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    const innInput = this.getPropertyField(form, mapping.inn);
+                    if (selectingByInn) {
+                        this.requests.set(input, (this.requests.get(input) || 0) + 1);
+                    } else {
+                        this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
+                    }
                     this.removeSuggestions(input);
+                    if (nameInput && nameInput !== input) {
+                        this.removeSuggestions(nameInput);
+                    }
 
                     // Явный выбор организации отменяет любой незавершённый поиск по ИНН.
-                    const innInput = this.getPropertyField(form, mapping.inn);
                     if (innInput) {
                         const innTimer = this.timers.get(innInput);
                         if (innTimer) {
@@ -491,16 +500,18 @@
                         }
                     });
 
-                    this.fillOrderFields(company, input, form, mapping, 'name');
-                    input.value = company.name;
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    this.fillOrderFields(company, input, form, mapping, selectingByInn ? 'inn' : 'name');
+
+                    if (!selectingByInn) {
+                        input.value = company.name;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
 
                     const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
                         .replace('#NAME#', company.name);
-                    this.setNameHint(input, selectedMessage, '#2e7d32');
-
-                    // Подсказка под ИНН также должна отражать выбранную организацию,
-                    // а не результат предыдущего поиска по ИНН.
+                    if (nameInput) {
+                        this.setNameHint(nameInput, selectedMessage, '#2e7d32');
+                    }
                     if (innInput) {
                         this.setHint(innInput, selectedMessage, '#2e7d32');
                     }
@@ -554,7 +565,16 @@
                     return;
                 }
 
-                if (response.data && response.data.status === 'ok' && response.data.data) {
+                if (response.data && response.data.status === 'multiple'
+                    && Array.isArray(response.data.suggestions)
+                    && response.data.suggestions.length > 1) {
+                    this.renderSuggestions(innInput, form, mapping, response.data.suggestions);
+                    this.setHint(innInput, messages.chooseCompany);
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.chooseCompany);
+                    }
+                } else if (response.data && response.data.status === 'ok' && response.data.data) {
                     this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
                     const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
                         .replace('#NAME#', response.data.data.name);
