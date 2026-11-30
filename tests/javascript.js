@@ -434,6 +434,40 @@ assert.equal(selectedOgrnInput.value, 'ОГРН вручную', 'manual OGRN sh
 [ selectedNameInput, selectedKppInput, selectedOgrnInput, manuallyEditedAddress ]
     .forEach((field) => api.manuallyEditedFields.delete(field));
 
+// Ручная правка любого сопоставленного реквизита должна разрешать повторный
+// поиск по тому же ИНН, а новый запрос снимает защиту со всех полей формы.
+api.lastValues.set(selectedInnInput, '7707083893');
+listeners.input({ target: manuallyEditedAddress, isTrusted: true });
+assert.equal(
+    api.lastValues.has(selectedInnInput),
+    false,
+    'manual edit of any mapped field should invalidate the cached INN lookup'
+);
+[selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
+    .forEach((field) => api.manuallyEditedFields.add(field));
+api.isInnField = (input) => input === selectedInnInput;
+api.isNameField = (input) => input === selectedNameInput;
+selectedInnInput.value = '7707083893';
+api.lastValues.set(selectedInnInput, '7707083893');
+const scheduledBeforeManualRefresh = scheduled.length;
+listeners.input({ target: selectedInnInput, isTrusted: true });
+[selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
+    .forEach((field) => assert.equal(
+        api.manuallyEditedFields.has(field),
+        false,
+        'a deliberate INN lookup should release manual protection for every mapped field'
+    ));
+assert.equal(
+    api.lastValues.has(selectedInnInput),
+    true,
+    'the current INN should be cached after scheduling its lookup'
+);
+assert.equal(
+    scheduled.length,
+    scheduledBeforeManualRefresh + 1,
+    'a deliberate INN lookup should be scheduled after manual edits'
+);
+
 // Смена типа плательщика должна сбрасывать защиту ручных правок и таймеры
 // для всех полей, сопоставленных в текущих настройках.
 [selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
