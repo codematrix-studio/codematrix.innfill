@@ -104,6 +104,12 @@
                     // ранее введённый вручную ИНН не должен блокировать автокомплит.
                     if (innField) {
                         this.manuallyEditedFields.delete(innField);
+                        const kppInput = this.getPropertyField(form, mapping.kpp);
+                        if (kppInput) {
+                            this.companiesByKpp.delete(kppInput);
+                            this.removeSuggestions(kppInput);
+                            this.setHint(kppInput, messages.kppIntro);
+                        }
                         this.setHint(innField, messages.innIntro);
                         // Повторный ввод того же ИНН после ручной правки названия
                         // должен запускать поиск, а не отсеиваться кешем lastValues.
@@ -147,13 +153,6 @@
                     }
                 });
 
-                const kppInput = this.getPropertyField(form, mapping.kpp);
-                if (kppInput) {
-                    this.companiesByKpp.delete(kppInput);
-                    this.removeSuggestions(kppInput);
-                    this.setHint(kppInput, messages.kppIntro);
-                }
-
                 this.ensureHint(input);
 
                 const inn = input.value.replace(/\D/g, '');
@@ -164,6 +163,13 @@
 
                 if (this.lastValues.get(input) === inn) {
                     return;
+                }
+
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                if (kppInput) {
+                    this.companiesByKpp.delete(kppInput);
+                    this.removeSuggestions(kppInput);
+                    this.setHint(kppInput, messages.kppIntro);
                 }
 
                 this.lastValues.set(input, inn);
@@ -275,6 +281,13 @@
                     const input = this.getPropertyField(form, propertyId);
                     if (!input) {
                         return;
+                    }
+
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                        this.setHint(kppInput, messages.kppIntro);
                     }
 
                     const timerMap = type === 'inn' ? this.timers : this.nameTimers;
@@ -534,6 +547,10 @@
                     });
 
                     const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (!selectingByInn && !selectingByKpp && kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                    }
                     this.fillOrderFields(
                         company,
                         input,
