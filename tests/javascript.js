@@ -129,8 +129,6 @@ api.getPropertyField = (currentForm, propertyId) => ({
     11: kppNameInput,
     12: kppFieldInput
 }[propertyId] || null);
-api.isInnField = (input) => input === kppInnInput;
-api.isNameField = (input) => input === kppNameInput;
 api.setHint = () => {};
 let kppLookup = null;
 const originalKppFetch = api.fetchCompanyData;
