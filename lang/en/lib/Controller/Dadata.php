@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $MESS['CODEMATRIX_INNFILL_DADATA_INVALID_INN'] = 'Invalid INN';
+$MESS['CODEMATRIX_INNFILL_DADATA_INVALID_KPP'] = 'Invalid KPP: enter nine digits';
 $MESS['CODEMATRIX_INNFILL_DADATA_SITE_NOT_DETECTED'] = 'Unable to determine the site';
 $MESS['CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'] = 'Too many requests. Please wait a minute and try again';
 $MESS['CODEMATRIX_INNFILL_DADATA_DISABLED'] = 'Autofill is disabled for this site';
