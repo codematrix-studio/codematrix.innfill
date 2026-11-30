@@ -622,6 +622,23 @@ assert.equal(manuallyEditedAddress.value, 'Москва, дополнитель�
 assert.match(selectedInnInput.lastHint, /Сбербанк, дополнительный офис/, 'INN hint should reflect the chosen match');
 assert.match(selectedNameInput.lastHint, /Сбербанк, дополнительный офис/, 'name hint should reflect the chosen match');
 
+// Автокомплит КПП использует список, уже полученный по ИНН, без нового запроса к DaData.
+selectedKppInput.parentNode = new FakeElement('div');
+selectedKppInput.value = '7707';
+requestedAction = null;
+api.handleKppInput(selectedKppInput, form, mapping);
+const kppSuggestionsList = selectedKppInput.parentNode.querySelector('.cm-innfill-suggestions');
+assert.ok(kppSuggestionsList, 'partial KPP should show local branch suggestions');
+assert.equal(kppSuggestionsList.children.length, 2, 'KPP autocomplete should filter cached INN matches');
+assert.equal(requestedAction, null, 'KPP autocomplete must not call DaData');
+kppSuggestionsList.children[0].listeners.click({ preventDefault() {} });
+assert.equal(selectedKppInput.value, '7707083893', 'KPP selection should set the selected branch KPP');
+assert.equal(selectedNameInput.value, 'ПАО Сбербанк', 'KPP selection should update the company name');
+assert.equal(selectedInnInput.value, '7707083893', 'KPP selection should preserve the selected INN');
+assert.equal(selectedAddressInput.value, 'Москва, головной офис', 'KPP selection should update the address');
+assert.equal(selectedOgrnInput.value, '1027700132195', 'KPP selection should update OGRN');
+
+
 // Если новый ИНН не найден, реквизиты прежней компании очищаются,
 // но значения, введённые вручную, не затрагиваются.
 selectedInnInput.value = '500100732259';
