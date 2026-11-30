@@ -80,6 +80,9 @@ const api = window.__CodeMatrixInnFill;
 assert.ok(api, 'module API should be available to the test harness');
 
 const mapping = window.CodeMatrixInnFillConfig.mappings['1'];
+const originalGetPropertyField = api.getPropertyField;
+const originalIsNameField = api.isNameField;
+const originalIsInnField = api.isInnField;
 const form = {
     contains() {
         return true;
@@ -111,6 +114,53 @@ assert.equal(scheduled.length, 1, 'valid-length INN should schedule a lookup');
 scheduled.shift()();
 assert.equal(normalizedInn, '7707083893', 'input handler should send digits only');
 api.fetchCompanyData = originalFetchCompanyData;
+
+// Штатная разметка sale.order.ajax: поле не имеет name,
+// идентификатор свойства задан на внешнем контейнере data-property-id-row.
+const rowInnInput = new FakeInput('7707083893');
+const rowNameInput = new FakeInput('');
+const rowForm = {
+    contains(element) {
+        return element === rowInnInput || element === rowNameInput;
+    },
+    querySelector(selector) {
+        const match = selector.match(/data-property-id-row="(\d+)"/);
+        if (!match) {
+            return null;
+        }
+
+        const fields = {
+            10: rowInnInput,
+            11: rowNameInput
+        };
+        const field = fields[match[1]];
+        return field ? {
+            querySelector(innerSelector) {
+                return innerSelector === 'input, textarea, select' ? field : null;
+            }
+        } : null;
+    }
+};
+rowInnInput.form = rowForm;
+rowNameInput.form = rowForm;
+
+api.getPropertyField = originalGetPropertyField;
+api.isNameField = originalIsNameField;
+api.isInnField = originalIsInnField;
+let rowLookupInn = null;
+const fetchCompanyDataBeforeRowTest = api.fetchCompanyData;
+api.fetchCompanyData = (inn, input, currentForm, currentMapping) => {
+    rowLookupInn = inn;
+    assert.equal(input, rowInnInput, 'row-based lookup should use the INN input without a name attribute');
+    assert.equal(currentForm, rowForm, 'row-based lookup should stay within the current form');
+    assert.equal(currentMapping, mapping, 'row-based lookup should use the configured payer mapping');
+};
+listeners.input({ target: rowInnInput, isTrusted: true });
+assert.equal(scheduled.length, 1, 'data-property-id-row without name should schedule an INN lookup');
+scheduled.shift()();
+assert.equal(rowLookupInn, '7707083893', 'data-property-id-row should start the INN lookup');
+api.fetchCompanyData = fetchCompanyDataBeforeRowTest;
+api.getPropertyField = originalGetPropertyField;
 
 assert.equal(api.isValidInnLength('7707083893'), true, '10-digit INN should pass length check');
 assert.equal(api.isValidInnLength('500100732259'), true, '12-digit INN should pass length check');
