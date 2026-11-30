@@ -558,6 +558,46 @@ assert.equal(manuallyEditedAddress.value, 'Санкт-Петербург, Нев
 assert.match(selectedInnInput.lastHint, /ООО Проверка всех полей/, 'INN hint should show the company returned by INN lookup');
 assert.match(selectedNameInput.lastHint, /ООО Проверка всех полей/, 'name hint should show the company returned by INN lookup');
 
+// Если DaData возвращает несколько организаций на один ИНН,
+// пользователь выбирает нужное название, а все реквизиты берутся из этого варианта.
+selectedInnInput.parentNode = suggestionsParent;
+selectedInnInput.value = '7707083893';
+context.BX.ajax.runAction = () => Promise.resolve({
+    data: {
+        status: 'multiple',
+        suggestions: [
+            {
+                name: 'ПАО Сбербанк',
+                inn: '7707083893',
+                kpp: '7707083893',
+                ogrn: '1027700132195',
+                address: 'Москва, головной офис'
+            },
+            {
+                name: 'Сбербанк, дополнительный офис',
+                inn: '7707083893',
+                kpp: '770743002',
+                ogrn: '1027700132195',
+                address: 'Москва, дополнительный офис'
+            }
+        ]
+    }
+});
+api.fetchCompanyData('7707083893', selectedInnInput, form, mapping);
+await Promise.resolve();
+await Promise.resolve();
+const innSuggestionsList = suggestionsParent.querySelector('.cm-innfill-suggestions');
+assert.ok(innSuggestionsList, 'multiple INN matches should render a choice list under the INN field');
+assert.equal(innSuggestionsList.children.length, 2, 'all matching organizations should be offered');
+innSuggestionsList.children[1].listeners.click({ preventDefault() {} });
+assert.equal(selectedNameInput.value, 'Сбербанк, дополнительный офис', 'selected INN match should set the chosen company name');
+assert.equal(selectedInnInput.value, '7707083893', 'selected INN match should preserve the searched INN');
+assert.equal(selectedKppInput.value, '770743002', 'selected INN match should populate KPP from the selected branch');
+assert.equal(selectedOgrnInput.value, '1027700132195', 'selected INN match should populate OGRN from the selected branch');
+assert.equal(manuallyEditedAddress.value, 'Москва, дополнительный офис', 'selected INN match should populate the selected branch address');
+assert.match(selectedInnInput.lastHint, /Сбербанк, дополнительный офис/, 'INN hint should reflect the chosen match');
+assert.match(selectedNameInput.lastHint, /Сбербанк, дополнительный офис/, 'name hint should reflect the chosen match');
+
 // Если новый ИНН не найден, реквизиты прежней компании очищаются,
 // но значения, введённые вручную, не затрагиваются.
 selectedNameInput.value = 'ООО Предыдущая компания';
