@@ -35,6 +35,9 @@ jobs:
       - name: Проверить поведение JavaScript
         run: node tests/javascript.js
 
+      - name: Проверить область очистки при удалении модуля
+        run: php tests/installer-lifecycle.php
+
       - name: Проверить синтаксис JavaScript
         run: |
           node --check install/js/codematrix/innfill/script.js
