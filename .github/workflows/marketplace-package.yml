@@ -1,0 +1,37 @@
+name: Marketplace package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.settings.php'
+      - 'include.php'
+      - 'options.php'
+      - 'install/**'
+      - 'lang/**'
+      - 'lib/**'
+      - 'tools/build-marketplace.ps1'
+      - '.github/workflows/marketplace-package.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+
+      - name: Собрать полную сборку Marketplace
+        shell: pwsh
+        run: ./tools/build-marketplace.ps1
+
+      - name: Опубликовать архив сборки как artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codematrix-innfill-marketplace-1.2.0
+          path: .last_version.zip
+          if-no-files-found: error
+          retention-days: 30
