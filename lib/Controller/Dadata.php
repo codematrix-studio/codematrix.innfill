@@ -63,7 +63,7 @@ class Dadata extends Controller
 
         // DaData ищет конкретное подразделение по сочетанию ИНН и КПП.
         // Самостоятельный поиск только по КПП метод findById/party не поддерживает.
-        if ($kpp !== '' && !preg_match('/^\\d{9}$/D', $kpp)) {
+        if ($kpp !== '' && !preg_match('/^\d{9}$/D', $kpp)) {
             return self::error('INVALID_KPP');
         }
 
