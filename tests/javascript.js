@@ -83,6 +83,7 @@ const mapping = window.CodeMatrixInnFillConfig.mappings['1'];
 const originalGetPropertyField = api.getPropertyField;
 const originalIsNameField = api.isNameField;
 const originalIsInnField = api.isInnField;
+const originalGetFormMapping = api.getFormMapping;
 const form = {
     contains() {
         return true;
@@ -100,6 +101,36 @@ api.removeSuggestions = () => {};
 api.isNameField = () => false;
 api.isInnField = () => true;
 api.init();
+
+// Выбор сопоставления должен учитывать выбранный тип плательщика в текущей форме.
+const secondPayerMapping = { inn: 20, name: 21 };
+window.CodeMatrixInnFillConfig.mappings['2'] = secondPayerMapping;
+const secondPayerForm = {
+    querySelector(selector) {
+        return selector === 'select[name="PERSON_TYPE"]' ? { value: '2' } : null;
+    }
+};
+assert.equal(
+    originalGetFormMapping.call(api, secondPayerForm),
+    secondPayerMapping,
+    'selected payer type should use its own property mapping'
+);
+const unknownPayerForm = {
+    querySelector(selector) {
+        return selector === 'select[name="PERSON_TYPE"]' ? { value: '99' } : null;
+    }
+};
+assert.equal(
+    originalGetFormMapping.call(api, unknownPayerForm),
+    null,
+    'unknown payer type must not fall back to another payer mapping'
+);
+assert.equal(
+    originalGetFormMapping.call(api, { querySelector() { return null; } }),
+    null,
+    'form without selected payer type must not guess when several mappings exist'
+);
+delete window.CodeMatrixInnFillConfig.mappings['2'];
 
 const originalFetchCompanyData = api.fetchCompanyData;
 const innInput = new FakeInput('770-708-3893');
@@ -177,6 +208,41 @@ scheduled.shift()();
 assert.equal(rowLookupInn, '7707083893', 'data-property-id-row should start the INN lookup');
 api.fetchCompanyData = fetchCompanyDataBeforeRowTest;
 api.getPropertyField = originalGetPropertyField;
+
+// Пользовательская разметка может задавать ID свойства непосредственно на поле
+// или контейнере через data-property-id, без ORDER_PROP_ID и data-property-id-row.
+const dataAttributeInnInput = new FakeInput('500100732259');
+const dataAttributeContainer = {
+    querySelectorAll(selector) {
+        return selector === 'input, textarea, select' ? [dataAttributeInnInput] : [];
+    }
+};
+const dataAttributeForm = {
+    contains(element) {
+        return element === dataAttributeInnInput;
+    },
+    querySelector() {
+        return null;
+    },
+    querySelectorAll(selector) {
+        const match = selector.match(/data-property-id="(\d+)"/);
+        return match && match[1] === '10' ? [dataAttributeContainer] : [];
+    }
+};
+dataAttributeInnInput.form = dataAttributeForm;
+let dataAttributeLookupInn = null;
+const fetchCompanyDataBeforeDataAttributeTest = api.fetchCompanyData;
+api.fetchCompanyData = (inn, input, currentForm, currentMapping) => {
+    dataAttributeLookupInn = inn;
+    assert.equal(input, dataAttributeInnInput, 'data-property-id lookup should use the mapped field without a name');
+    assert.equal(currentForm, dataAttributeForm, 'data-property-id lookup should stay within the current form');
+    assert.equal(currentMapping, mapping, 'data-property-id lookup should use the configured payer mapping');
+};
+listeners.input({ target: dataAttributeInnInput, isTrusted: true });
+assert.equal(scheduled.length, 1, 'data-property-id without name should schedule an INN lookup');
+scheduled.shift()();
+assert.equal(dataAttributeLookupInn, '500100732259', 'data-property-id should start the INN lookup');
+api.fetchCompanyData = fetchCompanyDataBeforeDataAttributeTest;
 
 assert.equal(api.isValidInnLength('7707083893'), true, '10-digit INN should pass length check');
 assert.equal(api.isValidInnLength('500100732259'), true, '12-digit INN should pass length check');
