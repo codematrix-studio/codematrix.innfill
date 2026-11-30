@@ -5,7 +5,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$packageDirectory = Join-Path $repositoryRoot '.last_version'
+$buildRoot = Join-Path $repositoryRoot '.marketplace-build'
+$packageDirectory = Join-Path $buildRoot '.last_version'
 $archivePath = Join-Path $repositoryRoot '.last_version.zip'
 $versionFile = Join-Path $repositoryRoot 'install/version.php'
 
@@ -45,6 +46,7 @@ foreach ($item in $items) {
 }
 
 $requiredFiles = @(
+    '.settings.php',
     'install/index.php',
     'install/version.php',
     'install/js/codematrix/innfill/script.js',
@@ -61,38 +63,80 @@ foreach ($relativePath in $requiredFiles) {
     }
 }
 
-if (Test-Path -LiteralPath $packageDirectory) {
-    Remove-Item -LiteralPath $packageDirectory -Recurse -Force
+if (Test-Path -LiteralPath $buildRoot) {
+    Remove-Item -LiteralPath $buildRoot -Recurse -Force
 }
 
 if (Test-Path -LiteralPath $archivePath) {
     Remove-Item -LiteralPath $archivePath -Force
 }
 
-New-Item -ItemType Directory -Path $packageDirectory | Out-Null
+New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
 
 foreach ($item in $items) {
-    Copy-Item -LiteralPath (Join-Path $repositoryRoot $item) -Destination $packageDirectory -Recurse -Force
+    $sourcePath = Join-Path $repositoryRoot $item
+    $destinationPath = Join-Path $packageDirectory $item
+
+    Copy-Item -LiteralPath $sourcePath -Destination $destinationPath -Recurse -Force
 }
 
-# Сохраняем лицензию вместе с полным дистрибутивом.
+# Сохраняем лицензию вместе с полной сборкой.
 $licensePath = Join-Path $repositoryRoot 'LICENSE'
 if (Test-Path -LiteralPath $licensePath -PathType Leaf) {
-    Copy-Item -LiteralPath $licensePath -Destination $packageDirectory -Force
+    Copy-Item -LiteralPath $licensePath -Destination (Join-Path $packageDirectory 'LICENSE') -Force
 }
 
-# Архив должен содержать каталог .last_version на верхнем уровне.
-Compress-Archive -Path $packageDirectory -DestinationPath $archivePath -CompressionLevel Optimal
+# Проверяем, что скрытая конфигурация действительно попала в staging-каталог.
+$stagedSettings = Join-Path $packageDirectory '.settings.php'
+if (-not (Test-Path -LiteralPath $stagedSettings -PathType Leaf)) {
+    throw 'Скрытый файл .settings.php не скопирован в сборку.'
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+# Compress-Archive исключает скрытые файлы. ZipFile.CreateFromDirectory их сохраняет.
+# Архив формируется из временного корня, чтобы .last_version остался верхней папкой.
+[System.IO.Compression.ZipFile]::CreateFromDirectory(
+    $buildRoot,
+    $archivePath,
+    [System.IO.Compression.CompressionLevel]::Optimal,
+    $false
+)
+
 $archive = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
 
 try {
-    $expectedEntry = '.last_version/install/version.php'
-    $entry = $archive.Entries | Where-Object { $_.FullName -eq $expectedEntry }
+    $expectedEntries = @(
+        '.last_version/.settings.php',
+        '.last_version/install/index.php',
+        '.last_version/install/version.php',
+        '.last_version/install/js/codematrix/innfill/script.js',
+        '.last_version/lib/Controller/Dadata.php'
+    )
 
-    if (-not $entry) {
-        throw "В архиве отсутствует обязательный файл: $expectedEntry"
+    $archiveEntries = @{}
+    foreach ($entry in $archive.Entries) {
+        $archiveEntries[$entry.FullName] = $true
+    }
+
+    foreach ($expectedEntry in $expectedEntries) {
+        if (-not $archiveEntries.ContainsKey($expectedEntry)) {
+            throw "В архиве отсутствует обязательный файл: $expectedEntry"
+        }
+    }
+
+    $versionEntry = $archive.GetEntry('.last_version/install/version.php')
+    $reader = [System.IO.StreamReader]::new($versionEntry.Open())
+
+    try {
+        $archivedVersionContent = $reader.ReadToEnd()
+    }
+    finally {
+        $reader.Dispose()
+    }
+
+    if ($archivedVersionContent -notmatch '"VERSION"\s*=>\s*"1\.2\.0"') {
+        throw 'В архив попала неожиданная версия модуля.'
     }
 }
 finally {
@@ -101,4 +145,4 @@ finally {
 
 Write-Host "Сборка Marketplace готова: $archivePath"
 Write-Host "Версия модуля: $version"
-Write-Host "Структура архива проверена: .last_version/install/version.php"
+Write-Host 'Проверены .settings.php, установщик, JS, контроллер и версия 1.2.0.'
