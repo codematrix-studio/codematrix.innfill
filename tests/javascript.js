@@ -124,9 +124,12 @@ const rowForm = {
         return element === rowInnInput || element === rowNameInput;
     },
     querySelector(selector) {
+        return null;
+    },
+    querySelectorAll(selector) {
         const match = selector.match(/data-property-id-row="(\d+)"/);
         if (!match) {
-            return null;
+            return [];
         }
 
         const fields = {
@@ -134,11 +137,24 @@ const rowForm = {
             11: rowNameInput
         };
         const field = fields[match[1]];
-        return field ? {
-            querySelector(innerSelector) {
-                return innerSelector === 'input, textarea, select' ? field : null;
+        if (!field) {
+            return [];
+        }
+
+        // Первая копия свойства — скрытая, без элемента формы.
+        const hiddenRow = {
+            querySelectorAll() {
+                return [];
             }
-        } : null;
+        };
+        // Вторая копия — активное поле, у которого атрибут name удалён.
+        const activeRow = {
+            querySelectorAll(innerSelector) {
+                return innerSelector === 'input, textarea, select' ? [field] : [];
+            }
+        };
+
+        return [hiddenRow, activeRow];
     }
 };
 rowInnInput.form = rowForm;
