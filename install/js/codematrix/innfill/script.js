@@ -19,7 +19,8 @@
         dataFailed: 'Не удалось получить данные DaData. Попробуйте ещё раз.',
         nameMinChars: 'Введите ещё #COUNT# символа для поиска.',
         innFilled: '✓ Реквизиты заполнены: #NAME#',
-        kppIntro: 'КПП заполнится автоматически после выбора организации или подразделения.'
+        kppIntro: 'Начните вводить КПП — выберите подразделение из списка, загруженного по ИНН.',
+        kppNoMatches: 'Подразделения с таким КПП не найдены.'
     };
     const messages = Object.keys(messageDefaults).reduce((result, key) => {
         const value = config.messages && config.messages[key];
@@ -39,6 +40,7 @@
         lastValues: new WeakMap(),
         nameTimers: new WeakMap(),
         nameRequests: new WeakMap(),
+        companiesByKpp: new WeakMap(),
         manuallyEditedFields: new WeakSet(),
 
         init: function () {
@@ -112,6 +114,11 @@
                     return;
                 }
 
+                if (this.isKppField(input, form, mapping)) {
+                    this.handleKppInput(input, form, mapping);
+                    return;
+                }
+
                 if (!this.isInnField(input, form, mapping)) {
                     return;
                 }
@@ -139,6 +146,13 @@
                         this.manuallyEditedFields.delete(field);
                     }
                 });
+
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                if (kppInput) {
+                    this.companiesByKpp.delete(kppInput);
+                    this.removeSuggestions(kppInput);
+                    this.setHint(kppInput, messages.kppIntro);
+                }
 
                 this.ensureHint(input);
 
@@ -437,6 +451,13 @@
 
         renderSuggestions: function (input, form, mapping, suggestions) {
             this.removeSuggestions(input);
+
+            if (this.isInnField(input, form, mapping)) {
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                if (kppInput) {
+                    this.companiesByKpp.set(kppInput, suggestions.slice());
+                }
+            }
             if (!suggestions.length || !input.parentNode) {
                 return;
             }
@@ -455,7 +476,12 @@
                 const companyInn = typeof company.inn === 'string' || typeof company.inn === 'number'
                     ? String(company.inn)
                     : '';
-                option.textContent = companyName + (companyInn ? ' ИНН ' + companyInn : '');
+                const companyKpp = typeof company.kpp === 'string' || typeof company.kpp === 'number'
+                    ? String(company.kpp)
+                    : '';
+                option.textContent = this.isKppField(input, form, mapping)
+                    ? companyName + (companyKpp ? ' · КПП ' + companyKpp : '')
+                    : companyName + (companyInn ? ' ИНН ' + companyInn : '');
                 option.addEventListener('mouseenter', () => {
                     option.style.background = '#f5f7f8';
                 });
@@ -471,6 +497,7 @@
                     }
 
                     const selectingByInn = this.isInnField(input, form, mapping);
+                    const selectingByKpp = this.isKppField(input, form, mapping);
                     const nameInput = this.getPropertyField(form, mapping.name);
                     const innInput = this.getPropertyField(form, mapping.inn);
                     if (selectingByInn) {
@@ -507,9 +534,18 @@
                     });
 
                     const kppInput = this.getPropertyField(form, mapping.kpp);
-                    this.fillOrderFields(company, input, form, mapping, selectingByInn ? null : 'name');
+                    this.fillOrderFields(
+                        company,
+                        input,
+                        form,
+                        mapping,
+                        selectingByInn ? 'inn' : (selectingByKpp ? 'kpp' : 'name')
+                    );
 
-                    if (!selectingByInn) {
+                    if (selectingByKpp) {
+                        input.value = company.kpp || '';
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    } else if (!selectingByInn) {
                         input.value = company.name;
                         input.dispatchEvent(new Event('change', { bubbles: true }));
                     }
@@ -548,6 +584,31 @@
             return this.getPropertyField(form, mapping.inn) === input;
         },
 
+        isKppField: function (input, form, mapping) {
+            return Boolean(mapping.kpp) && this.getPropertyField(form, mapping.kpp) === input;
+        },
+
+        handleKppInput: function (input, form, mapping) {
+            const query = input.value.replace(/\D/g, '');
+            this.removeSuggestions(input);
+
+            if (!query) {
+                this.setHint(input, messages.kppIntro);
+                return;
+            }
+
+            const companies = this.companiesByKpp.get(input) || [];
+            const suggestions = companies.filter((company) => {
+                const kpp = company && company.kpp !== null && company.kpp !== undefined
+                    ? String(company.kpp).replace(/\D/g, '')
+                    : '';
+                return kpp !== '' && kpp.startsWith(query);
+            });
+
+            this.renderSuggestions(input, form, mapping, suggestions);
+            this.setHint(input, suggestions.length ? messages.chooseCompany : messages.kppNoMatches);
+        },
+
         isValidInnLength: function (inn) {
             return /^\d{10}$/.test(inn) || /^\d{12}$/.test(inn);
         },
@@ -580,6 +641,10 @@
                 if (response.data && response.data.status === 'multiple'
                     && Array.isArray(response.data.suggestions)
                     && response.data.suggestions.length > 1) {
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.set(kppInput, response.data.suggestions.slice());
+                    }
                     this.fillOrderFields({ name: '', address: '', kpp: '', ogrn: '' }, sourceInput, form, mapping, 'inn');
                     this.renderSuggestions(sourceInput, form, mapping, response.data.suggestions);
                     this.setHint(sourceInput, messages.chooseCompany);
@@ -588,6 +653,10 @@
                         this.setNameHint(nameInput, messages.chooseCompany);
                     }
                 } else if (response.data && response.data.status === 'ok' && response.data.data) {
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.set(kppInput, [response.data.data]);
+                    }
                     this.fillOrderFields(response.data.data, sourceInput, form, mapping, 'inn');
                     const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
                         .replace('#NAME#', response.data.data.name);
@@ -605,8 +674,13 @@
                         this.setHint(kppInput, selectedMessage, '#2e7d32');
                     }
                 } else if (response.data && response.data.status === 'not_found') {
-                    // Не оставляем реквизиты предыдущей организации при отсутствии
-                    // точного совпадения ИНН/КПП. Введённый пользователем идентификатор сохраняем.
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                    }
+                    // Не оставляем реквизиты предыдущей организации, если ИНН не найден.
+                    // Введённый пользователем ИНН сохраняем.
                     this.fillOrderFields({
                         name: '',
                         address: '',
