@@ -19,11 +19,7 @@
         dataFailed: 'Не удалось получить данные DaData. Попробуйте ещё раз.',
         nameMinChars: 'Введите ещё #COUNT# символа для поиска.',
         innFilled: '✓ Реквизиты заполнены: #NAME#',
-        kppIntro: 'Введите КПП после ИНН, чтобы найти конкретное подразделение организации.',
-        kppLength: 'КПП должен состоять из 9 цифр.',
-        kppNeedInn: 'Сначала введите ИНН организации, затем КПП её подразделения.',
-        checkingKpp: 'Ищем подразделение по ИНН и КПП…',
-        kppNotFound: 'Подразделение с таким сочетанием ИНН и КПП не найдено.'
+        kppIntro: 'КПП заполнится автоматически после выбора организации или подразделения.'
     };
     const messages = Object.keys(messageDefaults).reduce((result, key) => {
         const value = config.messages && config.messages[key];
@@ -43,9 +39,6 @@
         lastValues: new WeakMap(),
         nameTimers: new WeakMap(),
         nameRequests: new WeakMap(),
-        kppTimers: new WeakMap(),
-        kppRequests: new WeakMap(),
-        lastKppValues: new WeakMap(),
         manuallyEditedFields: new WeakSet(),
 
         init: function () {
@@ -95,17 +88,6 @@
                     // Новый ввод названия отменяет незавершённый поиск по ИНН:
                     // его ответ уже не должен менять выбранную пользователем организацию.
                     const innField = this.getPropertyField(form, mapping.inn);
-                    const kppField = this.getPropertyField(form, mapping.kpp);
-                    if (kppField) {
-                        const kppTimer = this.kppTimers.get(kppField);
-                        if (kppTimer) {
-                            clearTimeout(kppTimer);
-                            this.kppTimers.delete(kppField);
-                        }
-                        this.kppRequests.set(kppField, (this.kppRequests.get(kppField) || 0) + 1);
-                        this.lastKppValues.delete(kppField);
-                        this.setHint(kppField, messages.kppIntro);
-                    }
                     if (innField) {
                         const innTimer = this.timers.get(innField);
                         if (innTimer) {
@@ -130,27 +112,8 @@
                     return;
                 }
 
-                if (this.isKppField(input, form, mapping)) {
-                    this.handleKppInput(input, form, mapping);
-                    return;
-                }
-
                 if (!this.isInnField(input, form, mapping)) {
                     return;
-                }
-
-                // Новый ввод ИНН отменяет поиск по КПП: выбранное подразделение
-                // должно соответствовать актуальному ИНН.
-                const kppField = this.getPropertyField(form, mapping.kpp);
-                if (kppField) {
-                    const kppTimer = this.kppTimers.get(kppField);
-                    if (kppTimer) {
-                        clearTimeout(kppTimer);
-                        this.kppTimers.delete(kppField);
-                    }
-                    this.kppRequests.set(kppField, (this.kppRequests.get(kppField) || 0) + 1);
-                    this.lastKppValues.delete(kppField);
-                    this.setHint(kppField, messages.kppIntro);
                 }
 
                 // Новый ввод ИНН отменяет поиск по названию и его подсказки:
@@ -200,20 +163,6 @@
 
                 if (!this.isValidInnLength(inn)) {
                     this.setHint(input, messages.innLength);
-                    return;
-                }
-
-                const kppInput = this.getPropertyField(form, mapping.kpp);
-                const kpp = kppInput ? kppInput.value.replace(/\D/g, '') : '';
-                if (kppInput && /^\d{9}$/.test(kpp)) {
-                    // Если КПП ввели раньше ИНН, после ввода ИНН сразу ищем
-                    // точное подразделение по обоим идентификаторам.
-                    this.lastKppValues.delete(kppInput);
-                    this.setHint(kppInput, messages.checkingKpp);
-                    const timer = setTimeout(() => {
-                        this.fetchCompanyData(inn, kppInput, form, mapping, kpp);
-                    }, 450);
-                    this.kppTimers.set(kppInput, timer);
                     return;
                 }
 
@@ -303,8 +252,7 @@
 
                 [
                     { propertyId: mapping.inn, type: 'inn' },
-                    { propertyId: mapping.name, type: 'name' },
-                    { propertyId: mapping.kpp, type: 'kpp' }
+                    { propertyId: mapping.name, type: 'name' }
                 ].forEach(({ propertyId, type }) => {
                     if (!propertyId) {
                         return;
@@ -315,8 +263,8 @@
                         return;
                     }
 
-                    const timerMap = type === 'inn' ? this.timers : (type === 'name' ? this.nameTimers : this.kppTimers);
-                    const requestMap = type === 'inn' ? this.requests : (type === 'name' ? this.nameRequests : this.kppRequests);
+                    const timerMap = type === 'inn' ? this.timers : this.nameTimers;
+                    const requestMap = type === 'inn' ? this.requests : this.nameRequests;
                     const timer = timerMap.get(input);
 
                     if (timer) {
@@ -337,10 +285,6 @@
                     } else if (type === 'name') {
                         this.removeSuggestions(input);
                         this.setNameHint(input, messages.nameIntro);
-                    } else {
-                        this.lastKppValues.delete(input);
-                        this.removeSuggestions(input);
-                        this.setHint(input, messages.kppIntro);
                     }
                 });
             });
@@ -527,14 +471,10 @@
                     }
 
                     const selectingByInn = this.isInnField(input, form, mapping);
-                    const selectingByKpp = this.isKppField(input, form, mapping);
                     const nameInput = this.getPropertyField(form, mapping.name);
                     const innInput = this.getPropertyField(form, mapping.inn);
                     if (selectingByInn) {
                         this.requests.set(input, (this.requests.get(input) || 0) + 1);
-                    }
-                    if (selectingByKpp) {
-                        this.kppRequests.set(input, (this.kppRequests.get(input) || 0) + 1);
                     }
                     if (nameInput) {
                         this.nameRequests.set(nameInput, (this.nameRequests.get(nameInput) || 0) + 1);
@@ -542,18 +482,6 @@
                     this.removeSuggestions(input);
                     if (nameInput && nameInput !== input) {
                         this.removeSuggestions(nameInput);
-                    }
-
-                    // Явный выбор организации отменяет незавершённый поиск по КПП.
-                    const kppInput = this.getPropertyField(form, mapping.kpp);
-                    if (kppInput) {
-                        const kppTimer = this.kppTimers.get(kppInput);
-                        if (kppTimer) {
-                            clearTimeout(kppTimer);
-                            this.kppTimers.delete(kppInput);
-                        }
-                        this.kppRequests.set(kppInput, (this.kppRequests.get(kppInput) || 0) + 1);
-                        this.lastKppValues.delete(kppInput);
                     }
 
                     // Явный выбор организации отменяет любой незавершённый поиск по ИНН.
@@ -578,9 +506,10 @@
                         }
                     });
 
-                    this.fillOrderFields(company, input, form, mapping, selectingByKpp ? 'kpp' : (selectingByInn ? null : 'name'));
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    this.fillOrderFields(company, input, form, mapping, selectingByInn ? null : 'name');
 
-                    if (!selectingByInn && !selectingByKpp) {
+                    if (!selectingByInn) {
                         input.value = company.name;
                         input.dispatchEvent(new Event('change', { bubbles: true }));
                     }
@@ -619,89 +548,15 @@
             return this.getPropertyField(form, mapping.inn) === input;
         },
 
-        isKppField: function (input, form, mapping) {
-            return Boolean(mapping.kpp) && this.getPropertyField(form, mapping.kpp) === input;
-        },
-
-        handleKppInput: function (input, form, mapping) {
-            const kpp = input.value.replace(/\D/g, '');
-            const previousTimer = this.kppTimers.get(input);
-            if (previousTimer) {
-                clearTimeout(previousTimer);
-                this.kppTimers.delete(input);
-            }
-
-            const requestId = (this.kppRequests.get(input) || 0) + 1;
-            this.kppRequests.set(input, requestId);
-            this.removeSuggestions(input);
-
-            if (!kpp) {
-                this.lastKppValues.delete(input);
-                this.setHint(input, messages.kppIntro);
-                return;
-            }
-
-            if (!/^\d{9}$/.test(kpp)) {
-                this.setHint(input, messages.kppLength, '#d32f2f');
-                return;
-            }
-
-            const innInput = this.getPropertyField(form, mapping.inn);
-            const inn = innInput ? innInput.value.replace(/\D/g, '') : '';
-            if (!this.isValidInnLength(inn)) {
-                this.setHint(input, messages.kppNeedInn);
-                return;
-            }
-
-            if (this.lastKppValues.get(input) === kpp) {
-                return;
-            }
-            this.lastKppValues.set(input, kpp);
-
-            // КПП уточняет подразделение уже найденной по ИНН организации.
-            // Отменяем конкурирующие запросы и разрешаем обновить реквизиты.
-            const innTimer = this.timers.get(innInput);
-            if (innTimer) {
-                clearTimeout(innTimer);
-                this.timers.delete(innInput);
-            }
-            this.requests.set(innInput, (this.requests.get(innInput) || 0) + 1);
-            const nameInput = this.getPropertyField(form, mapping.name);
-            if (nameInput) {
-                const nameTimer = this.nameTimers.get(nameInput);
-                if (nameTimer) {
-                    clearTimeout(nameTimer);
-                    this.nameTimers.delete(nameInput);
-                }
-                this.nameRequests.set(nameInput, (this.nameRequests.get(nameInput) || 0) + 1);
-                this.removeSuggestions(nameInput);
-            }
-            Object.values(mapping).forEach((propertyId) => {
-                const field = this.getPropertyField(form, propertyId);
-                if (field) {
-                    this.manuallyEditedFields.delete(field);
-                }
-            });
-
-            this.setHint(input, messages.checkingKpp);
-            const timer = setTimeout(() => {
-                this.fetchCompanyData(inn, input, form, mapping, kpp);
-            }, 450);
-            this.kppTimers.set(input, timer);
-        },
-
         isValidInnLength: function (inn) {
             return /^\d{10}$/.test(inn) || /^\d{12}$/.test(inn);
         },
 
-        fetchCompanyData: function (inn, sourceInput, form, mapping, kpp = '') {
-            const selectingByKpp = this.isKppField(sourceInput, form, mapping);
-            const requestMap = selectingByKpp ? this.kppRequests : this.requests;
-            const requestId = (requestMap.get(sourceInput) || 0) + 1;
-            requestMap.set(sourceInput, requestId);
+        fetchCompanyData: function (inn, sourceInput, form, mapping) {
+            const requestId = (this.requests.get(sourceInput) || 0) + 1;
+            this.requests.set(sourceInput, requestId);
             sourceInput.style.opacity = '0.6';
 
-            const sourceFieldName = selectingByKpp ? 'kpp' : 'inn';
             const isCurrentRequest = () => {
                 if (requestMap.get(sourceInput) !== requestId
                     || !form.contains(sourceInput)
@@ -709,25 +564,12 @@
                     return false;
                 }
 
-                if (selectingByKpp) {
-                    const innInput = this.getPropertyField(form, mapping.inn);
-                    return this.isKppField(sourceInput, form, mapping)
-                        && sourceInput.value.replace(/\D/g, '') === kpp
-                        && Boolean(innInput)
-                        && innInput.value.replace(/\D/g, '') === inn;
-                }
-
                 return this.isInnField(sourceInput, form, mapping)
                     && sourceInput.value.replace(/\D/g, '') === inn;
             };
 
-            const requestData = { inn: inn };
-            if (kpp !== '') {
-                requestData.kpp = kpp;
-            }
-
             BX.ajax.runAction('codematrix:innfill.Dadata.findByInn', {
-                data: requestData
+                data: { inn: inn }
             }).then((response) => {
                 if (!isCurrentRequest()) {
                     return;
@@ -738,6 +580,7 @@
                 if (response.data && response.data.status === 'multiple'
                     && Array.isArray(response.data.suggestions)
                     && response.data.suggestions.length > 1) {
+                    this.fillOrderFields({ name: '', address: '', kpp: '', ogrn: '' }, sourceInput, form, mapping, 'inn');
                     this.renderSuggestions(sourceInput, form, mapping, response.data.suggestions);
                     this.setHint(sourceInput, messages.chooseCompany);
                     const nameInput = this.getPropertyField(form, mapping.name);
@@ -745,7 +588,7 @@
                         this.setNameHint(nameInput, messages.chooseCompany);
                     }
                 } else if (response.data && response.data.status === 'ok' && response.data.data) {
-                    this.fillOrderFields(response.data.data, sourceInput, form, mapping, sourceFieldName);
+                    this.fillOrderFields(response.data.data, sourceInput, form, mapping, 'inn');
                     const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
                         .replace('#NAME#', response.data.data.name);
                     this.setHint(sourceInput, selectedMessage, '#2e7d32');
@@ -770,11 +613,7 @@
                         kpp: '',
                         ogrn: ''
                     }, sourceInput, form, mapping, sourceFieldName);
-                    this.setHint(
-                        sourceInput,
-                        selectingByKpp ? messages.kppNotFound : messages.innNotFound,
-                        '#d32f2f'
-                    );
+                    this.setHint(sourceInput, messages.innNotFound, '#d32f2f');
                     const nameInput = this.getPropertyField(form, mapping.name);
                     if (nameInput) {
                         this.setNameHint(nameInput, selectingByKpp ? messages.kppNotFound : messages.innNotFound, '#d32f2f');
