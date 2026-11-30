@@ -53,18 +53,12 @@ class Dadata extends Controller
      *
      * @return array<string, mixed>
      */
-    public function findByInnAction(string $inn, string $kpp = ''): array
+    public function findByInnAction(string $inn): array
     {
         // Не нормализуем произвольный ввод удалением символов: иначе строка
         // с буквами или мусором могла бы превратиться в корректный ИНН.
         if (!InnValidator::isValid($inn)) {
             return self::error('INVALID_INN');
-        }
-
-        // DaData ищет конкретное подразделение по сочетанию ИНН и КПП.
-        // Самостоятельный поиск только по КПП метод findById/party не поддерживает.
-        if ($kpp !== '' && !preg_match('/^\d{9}$/D', $kpp)) {
-            return self::error('INVALID_KPP');
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
@@ -99,14 +93,9 @@ class Dadata extends Controller
         $httpClient->setHeader('Authorization', 'Token ' . $apiKey, true);
 
         try {
-            $requestData = ['query' => $inn];
-            if ($kpp !== '') {
-                $requestData['kpp'] = $kpp;
-            }
-
             $response = $httpClient->post(
                 self::API_URL,
-                Json::encode($requestData)
+                Json::encode(['query' => $inn, 'count' => 300])
             );
 
             $status = (int) $httpClient->getStatus();
@@ -124,7 +113,7 @@ class Dadata extends Controller
             return self::error('REQUEST_FAILED');
         }
 
-        return self::localizeResponse(DadataResponse::normalizeByInn($data, $kpp));
+        return self::localizeResponse(DadataResponse::normalizeByInn($data));
     }
 
     /**
