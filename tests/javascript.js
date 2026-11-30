@@ -139,6 +139,7 @@ assert.equal(
     scheduledBeforeKppInput,
     'manual KPP input must not trigger a separate DaData lookup'
 );
+api.isInnField = () => true;
 
 let requestedAction = null;
 let requestedOptions = null;
