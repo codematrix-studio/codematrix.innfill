@@ -7,9 +7,9 @@ $MESS['CODEMATRIX_INNFILL_OPT_ENABLED'] = 'Включить автозаполн
 $MESS['CODEMATRIX_INNFILL_OPT_API_KEY'] = 'API-ключ DaData';
 $MESS['CODEMATRIX_INNFILL_API_KEY_SAVED'] = 'Ключ сохранён. Оставьте поле пустым, чтобы не менять его';
 $MESS['CODEMATRIX_INNFILL_API_KEY_EMPTY'] = 'Введите API-ключ DaData';
-$MESS['CODEMATRIX_INNFILL_API_KEY_HINT'] = 'Ключ хранится отдельно для каждого сайта. Пустое поле не изменяет сохранённый ключ.';
+$MESS['CODEMATRIX_INNFILL_API_KEY_HINT'] = 'Выберите сайт выше, вставьте API-ключ в это поле, включите автозаполнение и сохраните настройки. Ключ хранится отдельно для каждого сайта. Пустое поле не изменяет сохранённый ключ.';
 $MESS['CODEMATRIX_INNFILL_CLEAR_API_KEY'] = 'Удалить ключ для этого сайта (не использовать общий ключ)';
-$MESS['CODEMATRIX_INNFILL_DADATA_HINT'] = 'Для работы модуля необходим API-ключ сервиса <a href="https://dadata.ru/api/find-party/" target="_blank" rel="noopener noreferrer">DaData</a>.';
+$MESS['CODEMATRIX_INNFILL_DADATA_HINT'] = 'Как получить ключ: <a href="https://dadata.ru/" target="_blank" rel="noopener noreferrer">зарегистрируйтесь на сайте DaData</a> и подтвердите адрес электронной почты — после этого API-ключ будет создан автоматически. Скопируйте именно API-ключ в <a href="https://dadata.ru/profile/" target="_blank" rel="noopener noreferrer">личном кабинете DaData</a>, не путайте его с секретным ключом. <a href="https://support.dadata.ru/knowledge-bases/4/articles/2155-kak-poluchit-api-klyuch" target="_blank" rel="noopener noreferrer">Официальная инструкция по получению API-ключа</a>.';
 $MESS['CODEMATRIX_INNFILL_SETTINGS_INTRO'] = 'Настройки применяются отдельно к каждому сайту и типу плательщика. Привязка реквизитов выполняется по ID свойств заказа.';
 $MESS['CODEMATRIX_INNFILL_SITE_SETTINGS'] = 'Выбор сайта';
 $MESS['CODEMATRIX_INNFILL_API_SETTINGS'] = 'Параметры автозаполнения';
