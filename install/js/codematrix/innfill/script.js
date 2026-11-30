@@ -95,6 +95,17 @@
                     // Новый ввод названия отменяет незавершённый поиск по ИНН:
                     // его ответ уже не должен менять выбранную пользователем организацию.
                     const innField = this.getPropertyField(form, mapping.inn);
+                    const kppField = this.getPropertyField(form, mapping.kpp);
+                    if (kppField) {
+                        const kppTimer = this.kppTimers.get(kppField);
+                        if (kppTimer) {
+                            clearTimeout(kppTimer);
+                            this.kppTimers.delete(kppField);
+                        }
+                        this.kppRequests.set(kppField, (this.kppRequests.get(kppField) || 0) + 1);
+                        this.lastKppValues.delete(kppField);
+                        this.setHint(kppField, messages.kppIntro);
+                    }
                     if (innField) {
                         const innTimer = this.timers.get(innField);
                         if (innTimer) {
@@ -192,12 +203,24 @@
                     return;
                 }
 
-                this.setHint(input, messages.checkingInn);
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                const kpp = kppInput ? kppInput.value.replace(/\\D/g, '') : '';
+                if (kppInput && /^\\d{9}$/.test(kpp)) {
+                    // Если КПП ввели раньше ИНН, после ввода ИНН сразу ищем
+                    // точное подразделение по обоим идентификаторам.
+                    this.lastKppValues.delete(kppInput);
+                    this.setHint(kppInput, messages.checkingKpp);
+                    const timer = setTimeout(() => {
+                        this.fetchCompanyData(inn, kppInput, form, mapping, kpp);
+                    }, 450);
+                    this.kppTimers.set(kppInput, timer);
+                    return;
+                }
 
+                this.setHint(input, messages.checkingInn);
                 const timer = setTimeout(() => {
                     this.fetchCompanyData(inn, input, form, mapping);
                 }, 450);
-
                 this.timers.set(input, timer);
             });
 
@@ -519,6 +542,18 @@
                     this.removeSuggestions(input);
                     if (nameInput && nameInput !== input) {
                         this.removeSuggestions(nameInput);
+                    }
+
+                    // Явный выбор организации отменяет незавершённый поиск по КПП.
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        const kppTimer = this.kppTimers.get(kppInput);
+                        if (kppTimer) {
+                            clearTimeout(kppTimer);
+                            this.kppTimers.delete(kppInput);
+                        }
+                        this.kppRequests.set(kppInput, (this.kppRequests.get(kppInput) || 0) + 1);
+                        this.lastKppValues.delete(kppInput);
                     }
 
                     // Явный выбор организации отменяет любой незавершённый поиск по ИНН.
