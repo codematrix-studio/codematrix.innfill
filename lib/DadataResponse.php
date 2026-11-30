@@ -57,7 +57,9 @@ final class DadataResponse
         }
 
         if ($suggestions === []) {
-            return self::invalidResponse();
+            return $expectedKpp !== ''
+                ? ['status' => 'not_found']
+                : self::invalidResponse();
         }
 
         // Один результат можно заполнить автоматически. Если DaData вернула
