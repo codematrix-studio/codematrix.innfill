@@ -204,8 +204,8 @@
                 }
 
                 const kppInput = this.getPropertyField(form, mapping.kpp);
-                const kpp = kppInput ? kppInput.value.replace(/\\D/g, '') : '';
-                if (kppInput && /^\\d{9}$/.test(kpp)) {
+                const kpp = kppInput ? kppInput.value.replace(/\D/g, '') : '';
+                if (kppInput && /^\d{9}$/.test(kpp)) {
                     // Если КПП ввели раньше ИНН, после ввода ИНН сразу ищем
                     // точное подразделение по обоим идентификаторам.
                     this.lastKppValues.delete(kppInput);
