@@ -626,7 +626,7 @@ assert.match(selectedNameInput.lastHint, /Сбербанк, дополнител
 selectedKppInput.parentNode = new FakeElement('div');
 selectedKppInput.value = '7707';
 requestedAction = null;
-api.handleKppInput(selectedKppInput, form, mapping);
+listeners.input({ target: selectedKppInput, isTrusted: true });
 const kppSuggestionsList = selectedKppInput.parentNode.querySelector('.cm-innfill-suggestions');
 assert.ok(kppSuggestionsList, 'partial KPP should show local branch suggestions');
 assert.equal(kppSuggestionsList.children.length, 2, 'KPP autocomplete should filter cached INN matches');
