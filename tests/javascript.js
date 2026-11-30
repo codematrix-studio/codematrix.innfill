@@ -601,6 +601,7 @@ assert.match(selectedNameInput.lastHint, /Сбербанк, дополнител
 
 // Если новый ИНН не найден, реквизиты прежней компании очищаются,
 // но значения, введённые вручную, не затрагиваются.
+selectedInnInput.value = '500100732259';
 selectedNameInput.value = 'ООО Предыдущая компания';
 manuallyEditedAddress.value = 'Старый адрес';
 selectedKppInput.value = '770701001';
