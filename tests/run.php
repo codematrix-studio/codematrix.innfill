@@ -90,26 +90,15 @@ $responseTests = [
                 'ogrn' => '1027700132195', 'address' => 'Москва, дополнительный офис'],
         ]],
     ],
-    'find by INN and KPP: exact branch is selected' => [
+    'find by INN returns all branch choices' => [
         DadataResponse::normalizeByInn(['suggestions' => [
-            ['value' => 'ПАО Сбербанк', 'data' => [
-                'inn' => '7707083893', 'kpp' => '7707083893', 'ogrn' => '1027700132195',
-                'address' => ['unrestricted_value' => 'Москва, головной офис'],
-            ]],
-            ['value' => 'Сбербанк, дополнительный офис', 'data' => [
-                'inn' => '7707083893', 'kpp' => '540602001', 'ogrn' => '1027700132195',
-                'address' => ['unrestricted_value' => 'Новосибирск'],
-            ]],
-        ]], '540602001'),
-        ['status' => 'ok', 'data' => ['name' => 'Сбербанк, дополнительный офис', 'inn' => '7707083893',
-            'kpp' => '540602001', 'ogrn' => '1027700132195', 'address' => 'Новосибирск']],
-    ],
-    'find by INN and KPP: mismatched KPP is not returned' => [
-        DadataResponse::normalizeByInn(['suggestions' => [[
-            'value' => 'ПАО Сбербанк',
-            'data' => ['inn' => '7707083893', 'kpp' => '7707083893'],
-        ]]], '540602001'),
-        ['status' => 'not_found'],
+            ['value' => 'ПАО Сбербанк', 'data' => ['inn' => '7707083893', 'kpp' => '7707083893']],
+            ['value' => 'Сбербанк, дополнительный офис', 'data' => ['inn' => '7707083893', 'kpp' => '540602001']],
+        ]]),
+        ['status' => 'multiple', 'suggestions' => [
+            ['name' => 'ПАО Сбербанк', 'inn' => '7707083893', 'kpp' => '7707083893', 'ogrn' => '', 'address' => ''],
+            ['name' => 'Сбербанк, дополнительный офис', 'inn' => '7707083893', 'kpp' => '540602001', 'ogrn' => '', 'address' => ''],
+        ]],
     ],
     'find by INN: no results' => [
         DadataResponse::normalizeByInn(['suggestions' => []]),
