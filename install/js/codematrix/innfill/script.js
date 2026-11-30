@@ -680,7 +680,6 @@
                     this.setHint(sourceInput, selectedMessage, '#2e7d32');
                     const nameInput = this.getPropertyField(form, mapping.name);
                     const innInput = this.getPropertyField(form, mapping.inn);
-                    const kppInput = this.getPropertyField(form, mapping.kpp);
                     if (nameInput) {
                         this.setNameHint(nameInput, selectedMessage, '#2e7d32');
                     }
