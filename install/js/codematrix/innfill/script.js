@@ -356,7 +356,11 @@
                 return namedField;
             }
 
-            const propertyContainer = form.querySelector('[data-property-id="' + propertyId + '"]');
+            // Шаблон sale.order.ajax использует data-property-id-row на контейнере свойства.
+            // Поддерживаем также data-property-id для пользовательских шаблонов.
+            const propertyContainer = form.querySelector(
+                '[data-property-id="' + propertyId + '"], [data-property-id-row="' + propertyId + '"]'
+            );
             if (!propertyContainer) {
                 return null;
             }
