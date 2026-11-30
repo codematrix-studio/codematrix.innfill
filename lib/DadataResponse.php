@@ -18,7 +18,7 @@ final class DadataResponse
      *
      * @return array<string, mixed>
      */
-    public static function normalizeByInn(mixed $response): array
+    public static function normalizeByInn(mixed $response, string $expectedKpp = ''): array
     {
         if (!is_array($response) || !is_array($response['suggestions'] ?? null)) {
             return self::invalidResponse();
@@ -40,12 +40,17 @@ final class DadataResponse
             }
 
             $company = $item['data'];
+            $companyKpp = self::getScalarString($company['kpp'] ?? '');
+            if ($expectedKpp !== '' && $companyKpp !== $expectedKpp) {
+                continue;
+            }
+
             $address = is_array($company['address'] ?? null) ? $company['address'] : [];
 
             $suggestions[] = [
                 'name' => $name,
                 'inn' => self::getScalarString($company['inn'] ?? ''),
-                'kpp' => self::getScalarString($company['kpp'] ?? ''),
+                'kpp' => $companyKpp,
                 'ogrn' => self::getScalarString($company['ogrn'] ?? ''),
                 'address' => self::getScalarString($address['unrestricted_value'] ?? ''),
             ];
