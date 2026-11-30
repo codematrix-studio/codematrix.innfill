@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $MESS['CODEMATRIX_INNFILL_DADATA_INVALID_INN'] = 'Некорректный ИНН';
+$MESS['CODEMATRIX_INNFILL_DADATA_INVALID_KPP'] = 'Некорректный КПП: укажите девять цифр';
 $MESS['CODEMATRIX_INNFILL_DADATA_SITE_NOT_DETECTED'] = 'Не удалось определить сайт';
 $MESS['CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'] = 'Слишком много запросов. Подождите минуту и попробуйте снова';
 $MESS['CODEMATRIX_INNFILL_DADATA_DISABLED'] = 'Автозаполнение отключено для этого сайта';
