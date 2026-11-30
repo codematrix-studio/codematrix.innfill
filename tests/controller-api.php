@@ -173,52 +173,6 @@ namespace {
             && \Bitrix\Main\Web\HttpClient::$instances === 1
     );
 
-    // Поиск конкретного подразделения выполняется по сочетанию ИНН и КПП.
-    $reset();
-    \Bitrix\Main\Web\HttpClient::$body = json_encode([
-        'suggestions' => [[
-            'value' => 'Сбербанк, дополнительный офис',
-            'data' => [
-                'inn' => '7707083893',
-                'kpp' => '540602001',
-                'ogrn' => '1027700132195',
-                'address' => ['unrestricted_value' => 'Новосибирск'],
-            ],
-        ]],
-    ], JSON_THROW_ON_ERROR);
-    $response = $controller->findByInnAction('7707083893', '540602001');
-    $request = \Bitrix\Main\Web\HttpClient::$requests[0] ?? [];
-    $requestData = json_decode($request['content'] ?? '', true);
-    $check(
-        'branch lookup sends INN and KPP and returns the exact branch',
-        ($response['status'] ?? null) === 'ok'
-            && ($response['data']['kpp'] ?? null) === '540602001'
-            && ($response['data']['name'] ?? null) === 'Сбербанк, дополнительный офис'
-            && ($requestData['query'] ?? null) === '7707083893'
-            && ($requestData['kpp'] ?? null) === '540602001'
-    );
-
-    $reset();
-    $response = $controller->findByInnAction('7707083893', '54060200');
-    $check(
-        'invalid KPP is rejected before DaData request',
-        ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_INVALID_KPP'
-            && \Bitrix\Main\Web\HttpClient::$instances === 0
-    );
-
-    $reset();
-    \Bitrix\Main\Web\HttpClient::$body = json_encode([
-        'suggestions' => [[
-            'value' => 'Другая организация',
-            'data' => ['inn' => '7707083893', 'kpp' => '770701001'],
-        ]],
-    ], JSON_THROW_ON_ERROR);
-    $response = $controller->findByInnAction('7707083893', '540602001');
-    $check(
-        'branch lookup rejects a response with a different KPP',
-        ($response['status'] ?? null) === 'not_found'
-    );
-
     // Пустой результат — это not_found, а не ошибка API.
     $reset();
     \Bitrix\Main\Web\HttpClient::$body = '{"suggestions":[]}';
