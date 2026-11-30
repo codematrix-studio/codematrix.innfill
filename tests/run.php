@@ -72,6 +72,24 @@ $responseTests = [
         ['status' => 'ok', 'data' => ['name' => 'ООО Ромашка', 'inn' => '7707083893',
             'kpp' => '770701001', 'ogrn' => '1027700132195', 'address' => 'Москва']],
     ],
+    'find by INN: multiple organizations require explicit selection' => [
+        DadataResponse::normalizeByInn(['suggestions' => [
+            ['value' => 'ПАО Сбербанк', 'data' => [
+                'inn' => '7707083893', 'kpp' => '7707083893', 'ogrn' => '1027700132195',
+                'address' => ['unrestricted_value' => 'Москва, головной офис'],
+            ]],
+            ['value' => 'Сбербанк, дополнительный офис', 'data' => [
+                'inn' => '7707083893', 'kpp' => '770743002', 'ogrn' => '1027700132195',
+                'address' => ['unrestricted_value' => 'Москва, дополнительный офис'],
+            ]],
+        ]]),
+        ['status' => 'multiple', 'suggestions' => [
+            ['name' => 'ПАО Сбербанк', 'inn' => '7707083893', 'kpp' => '7707083893',
+                'ogrn' => '1027700132195', 'address' => 'Москва, головной офис'],
+            ['name' => 'Сбербанк, дополнительный офис', 'inn' => '7707083893', 'kpp' => '770743002',
+                'ogrn' => '1027700132195', 'address' => 'Москва, дополнительный офис'],
+        ]],
+    ],
     'find by INN: no results' => [
         DadataResponse::normalizeByInn(['suggestions' => []]),
         ['status' => 'not_found'],
