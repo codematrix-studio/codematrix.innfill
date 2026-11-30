@@ -7,9 +7,9 @@ $MESS['CODEMATRIX_INNFILL_OPT_ENABLED'] = 'Enable autofill for the selected site
 $MESS['CODEMATRIX_INNFILL_OPT_API_KEY'] = 'DaData API key';
 $MESS['CODEMATRIX_INNFILL_API_KEY_SAVED'] = 'The key is saved. Leave this field empty to keep it unchanged';
 $MESS['CODEMATRIX_INNFILL_API_KEY_EMPTY'] = 'Enter your DaData API key';
-$MESS['CODEMATRIX_INNFILL_API_KEY_HINT'] = 'The key is stored separately for each site. An empty field does not change the saved key.';
+$MESS['CODEMATRIX_INNFILL_API_KEY_HINT'] = 'Select a site above, paste the API key into this field, enable autofill, and save the settings. The key is stored separately for each site. Leaving this field empty keeps the saved key unchanged.';
 $MESS['CODEMATRIX_INNFILL_CLEAR_API_KEY'] = 'Remove the key for this site (do not use the shared key)';
-$MESS['CODEMATRIX_INNFILL_DADATA_HINT'] = 'The module requires an API key from <a href="https://dadata.ru/api/find-party/" target="_blank" rel="noopener noreferrer">DaData</a>.';
+$MESS['CODEMATRIX_INNFILL_DADATA_HINT'] = 'To get a key, <a href="https://dadata.ru/" target="_blank" rel="noopener noreferrer">create a DaData account</a> and confirm your email address. DaData then generates an API key automatically. Copy the API key from your <a href="https://dadata.ru/profile/" target="_blank" rel="noopener noreferrer">DaData account</a>. Do not use the Secret key. See the <a href="https://support.dadata.ru/knowledge-bases/4/articles/2155-kak-poluchit-api-klyuch" target="_blank" rel="noopener noreferrer">official instructions for getting an API key</a>.';
 $MESS['CODEMATRIX_INNFILL_SETTINGS_INTRO'] = 'Settings are configured separately for each site and payer type. Company details are mapped using order property IDs.';
 $MESS['CODEMATRIX_INNFILL_SITE_SETTINGS'] = 'Site selection';
 $MESS['CODEMATRIX_INNFILL_API_SETTINGS'] = 'Autofill settings';
