@@ -116,7 +116,39 @@ assert.equal(api.isValidInnLength('7707083893'), true, '10-digit INN should pass
 assert.equal(api.isValidInnLength('500100732259'), true, '12-digit INN should pass length check');
 assert.equal(api.isValidInnLength('770708389'), false, '9-digit value should fail length check');
 assert.equal(api.isValidInnLength('12345678901'), false, '11-digit value should fail length check');
+
 assert.equal(api.isValidInnLength('7707083893abc'), false, 'non-digit value should fail length check');
+
+// Ввод КПП запускает уточняющий поиск только при наличии корректного ИНН.
+mapping.kpp = 12;
+const kppInnInput = new FakeInput('7707083893');
+const kppFieldInput = new FakeInput('540602001');
+const kppNameInput = new FakeInput('');
+api.getPropertyField = (currentForm, propertyId) => ({
+    10: kppInnInput,
+    11: kppNameInput,
+    12: kppFieldInput
+}[propertyId] || null);
+api.isInnField = (input) => input === kppInnInput;
+api.isNameField = (input) => input === kppNameInput;
+api.setHint = () => {};
+let kppLookup = null;
+const originalKppFetch = api.fetchCompanyData;
+api.fetchCompanyData = (inn, source, currentForm, currentMapping, kpp) => {
+    kppLookup = { inn, source, currentForm, currentMapping, kpp };
+};
+api.handleKppInput(kppFieldInput, form, mapping);
+assert.equal(scheduled.length, 1, 'valid KPP with an INN should schedule a branch lookup');
+scheduled.shift()();
+assert.deepEqual(kppLookup, {
+    inn: '7707083893',
+    source: kppFieldInput,
+    currentForm: form,
+    currentMapping: mapping,
+    kpp: '540602001'
+}, 'KPP lookup should use the INN and the entered KPP together');
+api.fetchCompanyData = originalKppFetch;
+
 
 let requestedAction = null;
 let requestedOptions = null;
