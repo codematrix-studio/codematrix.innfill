@@ -359,9 +359,11 @@
             // sale.order.ajax может выводить несколько контейнеров одного свойства:
             // например, копию в скрытом блоке и активное поле в основной форме.
             // Проверяем все совпадения, а не только первый контейнер.
-            const propertyContainers = form.querySelectorAll(
-                '[data-property-id="' + propertyId + '"], [data-property-id-row="' + propertyId + '"]'
-            );
+            const propertyContainers = typeof form.querySelectorAll === 'function'
+                ? form.querySelectorAll(
+                    '[data-property-id="' + propertyId + '"], [data-property-id-row="' + propertyId + '"]'
+                )
+                : [];
             let firstField = null;
             let firstEditableField = null;
 
