@@ -55,10 +55,13 @@ namespace Bitrix\Main\Web {
         public static int $status = 200;
         public static string|false $body = '{"suggestions":[]}';
         public static array $requests = [];
+        public static array $options = [];
+        public static ?\Throwable $postException = null;
 
         public function __construct(array $options = [])
         {
             self::$instances++;
+            self::$options = $options;
         }
 
         public function setHeader(string $name, string $value, bool $replace = false): void
@@ -68,6 +71,10 @@ namespace Bitrix\Main\Web {
         public function post(string $url, string $content): string|false
         {
             self::$requests[] = ['url' => $url, 'content' => $content];
+
+            if (self::$postException !== null) {
+                throw self::$postException;
+            }
 
             return self::$body;
         }
@@ -83,6 +90,8 @@ namespace Bitrix\Main\Web {
             self::$status = 200;
             self::$body = '{"suggestions":[]}';
             self::$requests = [];
+            self::$options = [];
+            self::$postException = null;
         }
     }
 
@@ -171,6 +180,7 @@ namespace {
         ($response['status'] ?? null) === 'ok'
             && ($response['data']['name'] ?? null) === 'ООО Ромашка'
             && (json_decode(\Bitrix\Main\Web\HttpClient::$requests[0]['content'] ?? '', true)['count'] ?? null) === 300
+            && \Bitrix\Main\Web\HttpClient::$options === ['socketTimeout' => 5, 'streamTimeout' => 5]
             && \Bitrix\Main\Web\HttpClient::$instances === 1
     );
 
@@ -200,6 +210,30 @@ namespace {
     $check(
         'malformed DaData JSON returns INVALID_RESPONSE',
         ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_INVALID_RESPONSE'
+    );
+
+    // Сетевое исключение (в том числе исключение при таймауте) возвращается
+    // клиенту как контролируемая ошибка, а не как фатальное завершение запроса.
+    $reset();
+    \Bitrix\Main\Web\HttpClient::$postException = new \RuntimeException('Simulated socket timeout');
+    $response = $controller->findByInnAction('7707083893');
+    $check(
+        'network exception returns a controlled REQUEST_FAILED response',
+        ($response['status'] ?? null) === 'error'
+            && ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_REQUEST_FAILED'
+            && \Bitrix\Main\Web\HttpClient::$instances === 1
+    );
+
+    // Если HTTP-клиент вернул false без HTTP-статуса, контроллер всё равно
+    // возвращает штатную ошибку API и не передаёт необработанный результат.
+    $reset();
+    \Bitrix\Main\Web\HttpClient::$status = 0;
+    \Bitrix\Main\Web\HttpClient::$body = false;
+    $response = $controller->findByInnAction('7707083893');
+    $check(
+        'failed HTTP transport response returns a controlled HTTP_ERROR response',
+        ($response['status'] ?? null) === 'error'
+            && ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_HTTP_ERROR'
     );
 
     // Без API-ключа внешний HTTP-запрос не выполняется.
@@ -298,6 +332,21 @@ namespace {
         '31st request is rate-limited before DaData HTTP client creation',
         ($response['code'] ?? null) === 'rate_limit'
             && \Bitrix\Main\Web\HttpClient::$instances === 0
+    );
+
+    // Счётчики одного клиента изолированы по SITE_ID: лимит сайта s1
+    // не должен блокировать обращения в рамках сайта s2.
+    $reset();
+    $rateLimitMethod = new \ReflectionMethod(\CodeMatrix\InnFill\Controller\Dadata::class, 'isRateLimitExceeded');
+    $rateLimitMethod->setAccessible(true);
+    $_SESSION['CODEMATRIX_INNFILL_RATE_LIMIT']['s1'] = array_fill(0, 30, time());
+    $siteTwoAllowed = $rateLimitMethod->invoke($controller, 's2');
+    $siteOneBlocked = $rateLimitMethod->invoke($controller, 's1');
+    $check(
+        'rate-limit counters are isolated per site',
+        $siteTwoAllowed === false
+            && $siteOneBlocked === true
+            && count($_SESSION['CODEMATRIX_INNFILL_RATE_LIMIT']['s2'] ?? []) === 1
     );
 
     if ($failed > 0) {
