@@ -175,7 +175,7 @@ namespace {
 
     // Поиск конкретного подразделения выполняется по сочетанию ИНН и КПП.
     $reset();
-    \\Bitrix\\Main\\Web\\HttpClient::$body = json_encode([
+    \Bitrix\Main\Web\HttpClient::$body = json_encode([
         'suggestions' => [[
             'value' => 'Сбербанк, дополнительный офис',
             'data' => [
@@ -187,7 +187,7 @@ namespace {
         ]],
     ], JSON_THROW_ON_ERROR);
     $response = $controller->findByInnAction('7707083893', '540602001');
-    $request = \\Bitrix\\Main\\Web\\HttpClient::$requests[0] ?? [];
+    $request = \Bitrix\Main\Web\HttpClient::$requests[0] ?? [];
     $requestData = json_decode($request['content'] ?? '', true);
     $check(
         'branch lookup sends INN and KPP and returns the exact branch',
@@ -203,11 +203,11 @@ namespace {
     $check(
         'invalid KPP is rejected before DaData request',
         ($response['message'] ?? null) === 'CODEMATRIX_INNFILL_DADATA_INVALID_KPP'
-            && \\Bitrix\\Main\\Web\\HttpClient::$instances === 0
+            && \Bitrix\Main\Web\HttpClient::$instances === 0
     );
 
     $reset();
-    \\Bitrix\\Main\\Web\\HttpClient::$body = json_encode([
+    \Bitrix\Main\Web\HttpClient::$body = json_encode([
         'suggestions' => [[
             'value' => 'Другая организация',
             'data' => ['inn' => '7707083893', 'kpp' => '770701001'],
