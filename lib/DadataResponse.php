@@ -28,28 +28,47 @@ final class DadataResponse
             return ['status' => 'not_found'];
         }
 
-        $item = $response['suggestions'][0] ?? null;
-        if (!is_array($item) || !is_array($item['data'] ?? null)) {
+        $suggestions = [];
+        foreach ($response['suggestions'] as $item) {
+            if (!is_array($item) || !is_array($item['data'] ?? null)) {
+                continue;
+            }
+
+            $name = self::getScalarString($item['value'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+
+            $company = $item['data'];
+            $companyKpp = self::getScalarString($company['kpp'] ?? '');
+            $address = is_array($company['address'] ?? null) ? $company['address'] : [];
+
+            $suggestions[] = [
+                'name' => $name,
+                'inn' => self::getScalarString($company['inn'] ?? ''),
+                'kpp' => $companyKpp,
+                'ogrn' => self::getScalarString($company['ogrn'] ?? ''),
+                'address' => self::getScalarString($address['unrestricted_value'] ?? ''),
+            ];
+        }
+
+        if ($suggestions === []) {
             return self::invalidResponse();
         }
 
-        $name = self::getScalarString($item['value'] ?? '');
-        if ($name === '') {
-            return self::invalidResponse();
+        // Один результат можно заполнить автоматически. Если DaData вернула
+        // несколько организаций с одним ИНН (например, разные подразделения
+        // банка), пользователь должен выбрать нужную по названию.
+        if (count($suggestions) > 1) {
+            return [
+                'status' => 'multiple',
+                'suggestions' => $suggestions,
+            ];
         }
-
-        $company = $item['data'];
-        $address = is_array($company['address'] ?? null) ? $company['address'] : [];
 
         return [
             'status' => 'ok',
-            'data' => [
-                'name' => $name,
-                'inn' => self::getScalarString($company['inn'] ?? ''),
-                'kpp' => self::getScalarString($company['kpp'] ?? ''),
-                'ogrn' => self::getScalarString($company['ogrn'] ?? ''),
-                'address' => self::getScalarString($address['unrestricted_value'] ?? ''),
-            ],
+            'data' => $suggestions[0],
         ];
     }
 

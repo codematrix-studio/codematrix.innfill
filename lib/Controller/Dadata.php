@@ -55,8 +55,8 @@ class Dadata extends Controller
      */
     public function findByInnAction(string $inn): array
     {
-        $inn = preg_replace('/\D+/', '', $inn) ?? '';
-
+        // Не нормализуем произвольный ввод удалением символов: иначе строка
+        // с буквами или мусором могла бы превратиться в корректный ИНН.
         if (!InnValidator::isValid($inn)) {
             return self::error('INVALID_INN');
         }
@@ -64,14 +64,6 @@ class Dadata extends Controller
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
         if ($siteId === '') {
             return self::error('SITE_NOT_DETECTED');
-        }
-
-        if ($this->isRateLimitExceeded($siteId)) {
-            return [
-                'status' => 'error',
-                'code' => 'rate_limit',
-                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
-            ];
         }
 
         $siteSettings = Settings::getSiteSettings($siteId);
@@ -82,6 +74,14 @@ class Dadata extends Controller
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
             return self::error('API_KEY_NOT_CONFIGURED');
+        }
+
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
+            ];
         }
 
         $httpClient = new HttpClient([
@@ -95,7 +95,7 @@ class Dadata extends Controller
         try {
             $response = $httpClient->post(
                 self::API_URL,
-                Json::encode(['query' => $inn])
+                Json::encode(['query' => $inn, 'count' => 300])
             );
 
             $status = (int) $httpClient->getStatus();
@@ -125,21 +125,18 @@ class Dadata extends Controller
     {
         $query = trim($query);
 
-        if (mb_strlen($query) < 3 || mb_strlen($query) > 150) {
+        $queryLength = mb_strlen($query);
+        if ($queryLength < 3) {
             return self::error('QUERY_TOO_SHORT');
+        }
+
+        if ($queryLength > 150) {
+            return self::error('QUERY_TOO_LONG');
         }
 
         $siteId = defined('SITE_ID') ? (string) SITE_ID : '';
         if ($siteId === '') {
             return self::error('SITE_NOT_DETECTED');
-        }
-
-        if ($this->isRateLimitExceeded($siteId)) {
-            return [
-                'status' => 'error',
-                'code' => 'rate_limit',
-                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
-            ];
         }
 
         $siteSettings = Settings::getSiteSettings($siteId);
@@ -150,6 +147,14 @@ class Dadata extends Controller
         $apiKey = $siteSettings['api_key'];
         if ($apiKey === '') {
             return self::error('API_KEY_NOT_CONFIGURED');
+        }
+
+        if ($this->isRateLimitExceeded($siteId)) {
+            return [
+                'status' => 'error',
+                'code' => 'rate_limit',
+                'message' => Loc::getMessage('CODEMATRIX_INNFILL_DADATA_RATE_LIMIT'),
+            ];
         }
 
         $httpClient = new HttpClient([
@@ -224,6 +229,9 @@ class Dadata extends Controller
      * Лимит общий для обоих действий контроллера и отдельный для каждого сайта.
      * Сессия PHP сериализует параллельные запросы одного клиента, поэтому
      * проверка и запись счётчика выполняются последовательно.
+     *
+     * Ограничение защищает от частых повторов в одной сессии, но не является
+     * глобальным лимитом по IP и не заменяет квоты API DaData.
      */
     private function isRateLimitExceeded(string $siteId): bool
     {

@@ -19,6 +19,10 @@ $tests = [
     'too long' => ['77070838931', false],
     'unsupported length' => ['12345678901', false],
     'non-numeric value' => ['abcdefghij', false],
+    'letters mixed with valid INN are rejected' => ['abc7707083893xyz', false],
+    'punctuation mixed with valid INN is rejected' => ['7707-083893', false],
+    'leading whitespace is rejected' => [' 7707083893', false],
+    'trailing whitespace is rejected' => ['7707083893 ', false],
     'empty value' => ['', false],
 ];
 
@@ -34,12 +38,12 @@ $languageFiles = [
 $failed = 0;
 foreach ($languageFiles as $name => $path) {
     if (!is_file($path)) {
-        fwrite(STDERR, sprintf("FAIL: %s language file is missing: %s\\n", $name, $path));
+        fwrite(STDERR, sprintf("FAIL: %s language file is missing: %s\n", $name, $path));
         $failed++;
         continue;
     }
 
-    fwrite(STDOUT, sprintf("PASS: %s\\n", $name));
+    fwrite(STDOUT, sprintf("PASS: %s\n", $name));
 }
 
 foreach ($tests as $name => [$inn, $expected]) {
@@ -67,6 +71,34 @@ $responseTests = [
         ]]]),
         ['status' => 'ok', 'data' => ['name' => 'ООО Ромашка', 'inn' => '7707083893',
             'kpp' => '770701001', 'ogrn' => '1027700132195', 'address' => 'Москва']],
+    ],
+    'find by INN: multiple organizations require explicit selection' => [
+        DadataResponse::normalizeByInn(['suggestions' => [
+            ['value' => 'ПАО Сбербанк', 'data' => [
+                'inn' => '7707083893', 'kpp' => '7707083893', 'ogrn' => '1027700132195',
+                'address' => ['unrestricted_value' => 'Москва, головной офис'],
+            ]],
+            ['value' => 'Сбербанк, дополнительный офис', 'data' => [
+                'inn' => '7707083893', 'kpp' => '770743002', 'ogrn' => '1027700132195',
+                'address' => ['unrestricted_value' => 'Москва, дополнительный офис'],
+            ]],
+        ]]),
+        ['status' => 'multiple', 'suggestions' => [
+            ['name' => 'ПАО Сбербанк', 'inn' => '7707083893', 'kpp' => '7707083893',
+                'ogrn' => '1027700132195', 'address' => 'Москва, головной офис'],
+            ['name' => 'Сбербанк, дополнительный офис', 'inn' => '7707083893', 'kpp' => '770743002',
+                'ogrn' => '1027700132195', 'address' => 'Москва, дополнительный офис'],
+        ]],
+    ],
+    'find by INN returns all branch choices' => [
+        DadataResponse::normalizeByInn(['suggestions' => [
+            ['value' => 'ПАО Сбербанк', 'data' => ['inn' => '7707083893', 'kpp' => '7707083893']],
+            ['value' => 'Сбербанк, дополнительный офис', 'data' => ['inn' => '7707083893', 'kpp' => '540602001']],
+        ]]),
+        ['status' => 'multiple', 'suggestions' => [
+            ['name' => 'ПАО Сбербанк', 'inn' => '7707083893', 'kpp' => '7707083893', 'ogrn' => '', 'address' => ''],
+            ['name' => 'Сбербанк, дополнительный офис', 'inn' => '7707083893', 'kpp' => '540602001', 'ogrn' => '', 'address' => ''],
+        ]],
     ],
     'find by INN: no results' => [
         DadataResponse::normalizeByInn(['suggestions' => []]),
@@ -113,7 +145,6 @@ $responseTests = [
         ]]],
     ],
 ];
-
 
 
 $mappingTests = [

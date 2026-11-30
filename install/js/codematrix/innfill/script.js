@@ -18,7 +18,9 @@
         innNotFound: 'Организация с таким ИНН не найдена',
         dataFailed: 'Не удалось получить данные DaData. Попробуйте ещё раз.',
         nameMinChars: 'Введите ещё #COUNT# символа для поиска.',
-        innFilled: '✓ Реквизиты заполнены: #NAME#'
+        innFilled: '✓ Реквизиты заполнены: #NAME#',
+        kppIntro: 'Начните вводить КПП — выберите подразделение из списка, загруженного по ИНН.',
+        kppNoMatches: 'Подразделения с таким КПП не найдены.'
     };
     const messages = Object.keys(messageDefaults).reduce((result, key) => {
         const value = config.messages && config.messages[key];
@@ -38,6 +40,8 @@
         lastValues: new WeakMap(),
         nameTimers: new WeakMap(),
         nameRequests: new WeakMap(),
+        companiesByKpp: new WeakMap(),
+        manuallyEditedFields: new WeakSet(),
 
         init: function () {
             this.addHintsToForms();
@@ -45,6 +49,12 @@
             document.addEventListener('input', (event) => {
                 const input = event.target;
                 if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
+                    return;
+                }
+
+                // Синтетические события используются автозаполнением для обновления формы,
+                // но не должны запускать новые запросы к DaData.
+                if (!event.isTrusted) {
                     return;
                 }
 
@@ -58,14 +68,90 @@
                     return;
                 }
 
+                // Сохраняем поля, которые пользователь изменил вручную: поздний ответ DaData
+                // не должен перезаписывать введённые им значения.
+                if (event.isTrusted && Object.keys(mapping).some((fieldName) =>
+                    this.getPropertyField(form, mapping[fieldName]) === input
+                )) {
+                    this.manuallyEditedFields.add(input);
+
+                    // Ручная правка любого реквизита разрешает повторный поиск
+                    // по тому же ИНН: пользователь мог исправить поле и запросить
+                    // актуальные данные организации заново.
+                    if (!this.isInnField(input, form, mapping)) {
+                        const innField = this.getPropertyField(form, mapping.inn);
+                        if (innField) {
+                            this.lastValues.delete(innField);
+                        }
+                    }
+                }
+
                 if (this.isNameField(input, form, mapping)) {
+                    // Новый ввод названия отменяет незавершённый поиск по ИНН:
+                    // его ответ уже не должен менять выбранную пользователем организацию.
+                    const innField = this.getPropertyField(form, mapping.inn);
+                    if (innField) {
+                        const innTimer = this.timers.get(innField);
+                        if (innTimer) {
+                            clearTimeout(innTimer);
+                            this.timers.delete(innField);
+                        }
+                        this.requests.set(innField, (this.requests.get(innField) || 0) + 1);
+                        innField.style.opacity = '1';
+                    }
+
+                    // Новый поиск по названию снова разрешает заполнить ИНН:
+                    // ранее введённый вручную ИНН не должен блокировать автокомплит.
+                    if (innField) {
+                        this.manuallyEditedFields.delete(innField);
+                        const kppInput = this.getPropertyField(form, mapping.kpp);
+                        if (kppInput) {
+                            this.companiesByKpp.delete(kppInput);
+                            this.removeSuggestions(kppInput);
+                            this.setHint(kppInput, messages.kppIntro);
+                        }
+                        this.setHint(innField, messages.innIntro);
+                        // Повторный ввод того же ИНН после ручной правки названия
+                        // должен запускать поиск, а не отсеиваться кешем lastValues.
+                        this.lastValues.delete(innField);
+                    }
+
                     this.handleNameInput(input, form, mapping);
+                    return;
+                }
+
+                if (this.isKppField(input, form, mapping)) {
+                    this.handleKppInput(input, form, mapping);
                     return;
                 }
 
                 if (!this.isInnField(input, form, mapping)) {
                     return;
                 }
+
+                // Новый ввод ИНН отменяет поиск по названию и его подсказки:
+                // ответы от предыдущего запроса не должны предлагать другую компанию.
+                const nameField = this.getPropertyField(form, mapping.name);
+                if (nameField) {
+                    const nameTimer = this.nameTimers.get(nameField);
+                    if (nameTimer) {
+                        clearTimeout(nameTimer);
+                        this.nameTimers.delete(nameField);
+                    }
+                    this.nameRequests.set(nameField, (this.nameRequests.get(nameField) || 0) + 1);
+                    this.removeSuggestions(nameField);
+                    this.setNameHint(nameField, messages.nameIntro);
+                }
+
+                // Новый запрос по ИНН явно запрашивает реквизиты организации.
+                // Снимаем ручную защиту со всех сопоставленных полей, чтобы
+                // название, адрес, КПП и ОГРН обновлялись согласованно.
+                Object.values(mapping).forEach((propertyId) => {
+                    const field = this.getPropertyField(form, propertyId);
+                    if (field) {
+                        this.manuallyEditedFields.delete(field);
+                    }
+                });
 
                 this.ensureHint(input);
 
@@ -77,6 +163,13 @@
 
                 if (this.lastValues.get(input) === inn) {
                     return;
+                }
+
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                if (kppInput) {
+                    this.companiesByKpp.delete(kppInput);
+                    this.removeSuggestions(kppInput);
+                    this.setHint(kppInput, messages.kppIntro);
                 }
 
                 this.lastValues.set(input, inn);
@@ -94,11 +187,9 @@
                 }
 
                 this.setHint(input, messages.checkingInn);
-
                 const timer = setTimeout(() => {
                     this.fetchCompanyData(inn, input, form, mapping);
                 }, 450);
-
                 this.timers.set(input, timer);
             });
 
@@ -127,6 +218,12 @@
                     const nameInput = this.getPropertyField(form, mapping.name);
                     if (nameInput instanceof HTMLInputElement || nameInput instanceof HTMLTextAreaElement) {
                         this.ensureNameHint(nameInput);
+                    }
+
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput instanceof HTMLInputElement || kppInput instanceof HTMLTextAreaElement) {
+                        this.ensureHint(kppInput);
+                        this.setHint(kppInput, messages.kppIntro);
                     }
                 });
             });
@@ -164,6 +261,15 @@
 
         invalidateFormRequests: function (form) {
             Object.values(mappings).forEach((mapping) => {
+                // Сбрасываем ручную защиту для всех реквизитов, включая КПП,
+                // ОГРН и адрес: Bitrix может переиспользовать DOM-поля при смене типа.
+                Object.values(mapping).forEach((propertyId) => {
+                    const field = this.getPropertyField(form, propertyId);
+                    if (field) {
+                        this.manuallyEditedFields.delete(field);
+                    }
+                });
+
                 [
                     { propertyId: mapping.inn, type: 'inn' },
                     { propertyId: mapping.name, type: 'name' }
@@ -175,6 +281,13 @@
                     const input = this.getPropertyField(form, propertyId);
                     if (!input) {
                         return;
+                    }
+
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                        this.setHint(kppInput, messages.kppIntro);
                     }
 
                     const timerMap = type === 'inn' ? this.timers : this.nameTimers;
@@ -189,10 +302,14 @@
                     requestMap.set(input, (requestMap.get(input) || 0) + 1);
                     input.style.opacity = '1';
 
+                    // После смены типа плательщика прежние ручные правки
+                    // не должны блокировать заполнение полей нового типа.
+                    this.manuallyEditedFields.delete(input);
+
                     if (type === 'inn') {
                         this.lastValues.delete(input);
                         this.setHint(input, messages.innIntro);
-                    } else {
+                    } else if (type === 'name') {
                         this.removeSuggestions(input);
                         this.setNameHint(input, messages.nameIntro);
                     }
@@ -347,6 +464,13 @@
 
         renderSuggestions: function (input, form, mapping, suggestions) {
             this.removeSuggestions(input);
+
+            if (this.isInnField(input, form, mapping)) {
+                const kppInput = this.getPropertyField(form, mapping.kpp);
+                if (kppInput) {
+                    this.companiesByKpp.set(kppInput, suggestions.slice());
+                }
+            }
             if (!suggestions.length || !input.parentNode) {
                 return;
             }
@@ -365,7 +489,12 @@
                 const companyInn = typeof company.inn === 'string' || typeof company.inn === 'number'
                     ? String(company.inn)
                     : '';
-                option.textContent = companyName + (companyInn ? ' ИНН ' + companyInn : '');
+                const companyKpp = typeof company.kpp === 'string' || typeof company.kpp === 'number'
+                    ? String(company.kpp)
+                    : '';
+                option.textContent = this.isKppField(input, form, mapping)
+                    ? companyName + (companyKpp ? ' · КПП ' + companyKpp : '')
+                    : companyName + (companyInn ? ' ИНН ' + companyInn : '');
                 option.addEventListener('mouseenter', () => {
                     option.style.background = '#f5f7f8';
                 });
@@ -376,12 +505,79 @@
                     event.preventDefault();
                 });
                 option.addEventListener('click', () => {
-                    this.nameRequests.set(input, (this.nameRequests.get(input) || 0) + 1);
+                    if (!form.contains(input) || this.getFormMapping(form) !== mapping) {
+                        return;
+                    }
+
+                    const selectingByInn = this.isInnField(input, form, mapping);
+                    const selectingByKpp = this.isKppField(input, form, mapping);
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    const innInput = this.getPropertyField(form, mapping.inn);
+                    if (selectingByInn) {
+                        this.requests.set(input, (this.requests.get(input) || 0) + 1);
+                    }
+                    if (nameInput) {
+                        this.nameRequests.set(nameInput, (this.nameRequests.get(nameInput) || 0) + 1);
+                    }
                     this.removeSuggestions(input);
-                    this.fillOrderFields(company, input, form, mapping, 'name');
-                    input.value = company.name;
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
-                    this.setNameHint(input, (messages.selectedCompany || '✓ Выбрана организация: #NAME#').replace('#NAME#', company.name), '#2e7d32');
+                    if (nameInput && nameInput !== input) {
+                        this.removeSuggestions(nameInput);
+                    }
+
+                    // Явный выбор организации отменяет любой незавершённый поиск по ИНН.
+                    if (innInput) {
+                        const innTimer = this.timers.get(innInput);
+                        if (innTimer) {
+                            clearTimeout(innTimer);
+                            this.timers.delete(innInput);
+                        }
+                        this.requests.set(innInput, (this.requests.get(innInput) || 0) + 1);
+                        innInput.style.opacity = '1';
+                        this.lastValues.delete(innInput);
+                    }
+
+                    // Явный выбор организации подтверждает, что реквизиты должны
+                    // соответствовать именно ей. Снимаем защиту ручного ввода
+                    // со всех сопоставленных полей перед заполнением.
+                    Object.values(mapping).forEach((propertyId) => {
+                        const field = this.getPropertyField(form, propertyId);
+                        if (field) {
+                            this.manuallyEditedFields.delete(field);
+                        }
+                    });
+
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (!selectingByInn && !selectingByKpp && kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                    }
+                    this.fillOrderFields(
+                        company,
+                        input,
+                        form,
+                        mapping,
+                        selectingByInn ? 'inn' : (selectingByKpp ? 'kpp' : 'name')
+                    );
+
+                    if (selectingByKpp) {
+                        input.value = company.kpp || '';
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    } else if (!selectingByInn) {
+                        input.value = company.name;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+
+                    const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
+                        .replace('#NAME#', company.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, selectedMessage, '#2e7d32');
+                    }
+                    if (innInput) {
+                        this.setHint(innInput, selectedMessage, '#2e7d32');
+                    }
+                    if (kppInput) {
+                        this.setHint(kppInput, selectedMessage, '#2e7d32');
+                    }
                 });
 
                 list.appendChild(option);
@@ -405,67 +601,152 @@
             return this.getPropertyField(form, mapping.inn) === input;
         },
 
+        isKppField: function (input, form, mapping) {
+            return Boolean(mapping.kpp) && this.getPropertyField(form, mapping.kpp) === input;
+        },
+
+        handleKppInput: function (input, form, mapping) {
+            const query = input.value.replace(/\D/g, '');
+            this.removeSuggestions(input);
+
+            if (!query) {
+                this.setHint(input, messages.kppIntro);
+                return;
+            }
+
+            const companies = this.companiesByKpp.get(input) || [];
+            const suggestions = companies.filter((company) => {
+                const kpp = company && company.kpp !== null && company.kpp !== undefined
+                    ? String(company.kpp).replace(/\D/g, '')
+                    : '';
+                return kpp !== '' && kpp.startsWith(query);
+            });
+
+            this.renderSuggestions(input, form, mapping, suggestions);
+            this.setHint(input, suggestions.length ? messages.chooseCompany : messages.kppNoMatches);
+        },
+
         isValidInnLength: function (inn) {
             return /^\d{10}$/.test(inn) || /^\d{12}$/.test(inn);
         },
 
-        fetchCompanyData: function (inn, innInput, form, mapping) {
-            const requestId = (this.requests.get(innInput) || 0) + 1;
-            this.requests.set(innInput, requestId);
-            innInput.style.opacity = '0.6';
+        fetchCompanyData: function (inn, sourceInput, form, mapping) {
+            const requestId = (this.requests.get(sourceInput) || 0) + 1;
+            this.requests.set(sourceInput, requestId);
+            sourceInput.style.opacity = '0.6';
+
+            const isCurrentRequest = () => {
+                if (this.requests.get(sourceInput) !== requestId
+                    || !form.contains(sourceInput)
+                    || this.getFormMapping(form) !== mapping) {
+                    return false;
+                }
+
+                return this.isInnField(sourceInput, form, mapping)
+                    && sourceInput.value.replace(/\D/g, '') === inn;
+            };
 
             BX.ajax.runAction('codematrix:innfill.Dadata.findByInn', {
                 data: { inn: inn }
             }).then((response) => {
-                if (this.requests.get(innInput) !== requestId) {
+                if (!isCurrentRequest()) {
                     return;
                 }
 
-                innInput.style.opacity = '1';
+                sourceInput.style.opacity = '1';
 
-                // Не заполняем форму устаревшей картой полей после смены типа плательщика
-                // или перерисовки формы оформления заказа.
-                if (innInput.value.replace(/\D/g, '') !== inn
-                    || !form.contains(innInput)
-                    || this.getFormMapping(form) !== mapping
-                    || !this.isInnField(innInput, form, mapping)) {
-                    return;
-                }
-
-                if (response.data && response.data.status === 'ok' && response.data.data) {
-                    this.fillOrderFields(response.data.data, innInput, form, mapping, 'inn');
-                    this.setHint(innInput, (messages.innFilled || '✓ Реквизиты заполнены: #NAME#').replace('#NAME#', response.data.data.name), '#2e7d32');
+                if (response.data && response.data.status === 'multiple'
+                    && Array.isArray(response.data.suggestions)
+                    && response.data.suggestions.length > 1) {
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.set(kppInput, response.data.suggestions.slice());
+                    }
+                    this.fillOrderFields({ name: '', address: '', kpp: '', ogrn: '' }, sourceInput, form, mapping, 'inn');
+                    this.renderSuggestions(sourceInput, form, mapping, response.data.suggestions);
+                    this.setHint(sourceInput, messages.chooseCompany);
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.chooseCompany);
+                    }
+                } else if (response.data && response.data.status === 'ok' && response.data.data) {
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.set(kppInput, [response.data.data]);
+                    }
+                    this.fillOrderFields(response.data.data, sourceInput, form, mapping, 'inn');
+                    const selectedMessage = (messages.selectedCompany || '✓ Выбрана организация: #NAME#')
+                        .replace('#NAME#', response.data.data.name);
+                    this.setHint(sourceInput, selectedMessage, '#2e7d32');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    const innInput = this.getPropertyField(form, mapping.inn);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, selectedMessage, '#2e7d32');
+                    }
+                    if (innInput && innInput !== sourceInput) {
+                        this.setHint(innInput, selectedMessage, '#2e7d32');
+                    }
+                    if (kppInput && kppInput !== sourceInput) {
+                        this.setHint(kppInput, selectedMessage, '#2e7d32');
+                    }
                 } else if (response.data && response.data.status === 'not_found') {
-                    this.setHint(innInput, messages.innNotFound, '#d32f2f');
+                    const kppInput = this.getPropertyField(form, mapping.kpp);
+                    if (kppInput) {
+                        this.companiesByKpp.delete(kppInput);
+                        this.removeSuggestions(kppInput);
+                    }
+                    // Не оставляем реквизиты предыдущей организации, если ИНН не найден.
+                    // Введённый пользователем ИНН сохраняем.
+                    this.fillOrderFields({
+                        name: '',
+                        address: '',
+                        kpp: '',
+                        ogrn: ''
+                    }, sourceInput, form, mapping, 'inn');
+                    this.setHint(sourceInput, messages.innNotFound, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.innNotFound, '#d32f2f');
+                    }
                 } else if (response.data && response.data.message) {
-                    this.lastValues.delete(innInput);
-                    this.setHint(innInput, response.data.message, '#d32f2f');
+                    this.lastValues.delete(sourceInput);
+                    this.setHint(sourceInput, response.data.message, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.searchFailed, '#d32f2f');
+                    }
                 }
             }).catch(() => {
-                if (this.requests.get(innInput) === requestId
-                    && innInput.value.replace(/\D/g, '') === inn
-                    && form.contains(innInput)
-                    && this.getFormMapping(form) === mapping
-                    && this.isInnField(innInput, form, mapping)) {
-                    this.lastValues.delete(innInput);
-                    innInput.style.opacity = '1';
-                    this.setHint(innInput, messages.dataFailed, '#d32f2f');
+                if (isCurrentRequest()) {
+                    this.lastValues.delete(sourceInput);
+                    sourceInput.style.opacity = '1';
+                    this.setHint(sourceInput, messages.dataFailed, '#d32f2f');
+                    const nameInput = this.getPropertyField(form, mapping.name);
+                    if (nameInput) {
+                        this.setNameHint(nameInput, messages.dataFailed, '#d32f2f');
+                    }
                 }
             });
         },
 
         fillOrderFields: function (companyData, sourceInput, form, mapping, sourceFieldName) {
             Object.keys(mapping).forEach((fieldName) => {
-                if (fieldName === sourceFieldName || !companyData[fieldName]) {
+                if (fieldName === sourceFieldName
+                    || !Object.prototype.hasOwnProperty.call(companyData, fieldName)) {
                     return;
                 }
 
                 const field = this.getPropertyField(form, mapping[fieldName]);
-                if (!field || field.disabled || field.readOnly) {
+                if (!field || field.disabled || field.readOnly || this.manuallyEditedFields.has(field)) {
                     return;
                 }
 
-                field.value = companyData[fieldName];
+                // Пустое значение из DaData тоже значимо: при смене компании
+                // очищаем реквизит предыдущей организации, если новый ответ его не содержит.
+                const value = companyData[fieldName] === null || companyData[fieldName] === undefined
+                    ? ''
+                    : String(companyData[fieldName]);
+                field.value = value;
                 if (!(sourceFieldName === 'name' && fieldName === 'inn')) {
                     field.dispatchEvent(new Event('input', { bubbles: true }));
                 }

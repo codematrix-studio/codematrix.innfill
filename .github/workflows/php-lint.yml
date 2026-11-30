@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['8.1', '8.4', '8.5']
+        php-version: ['8.1', '8.2', '8.3', '8.4', '8.5']
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v4
@@ -26,6 +26,16 @@ jobs:
       - name: Запустить автоматические тесты ИНН
         run: php tests/run.php
 
+      - name: Проверить серверную валидацию ИНН в контроллере
+        run: php tests/controller-validation.php
+
+      - name: Проверить ответы DaData и ограничение запросов
+        run: php tests/controller-api.php
+
+      - name: Проверить поведение JavaScript
+        run: node tests/javascript.js
+
       - name: Проверить синтаксис JavaScript
         run: |
           node --check install/js/codematrix/innfill/script.js
+          node --check tests/javascript.js
