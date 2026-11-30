@@ -356,22 +356,42 @@
                 return namedField;
             }
 
-            // Шаблон sale.order.ajax использует data-property-id-row на контейнере свойства.
-            // Поддерживаем также data-property-id для пользовательских шаблонов.
-            const propertyContainer = form.querySelector(
-                '[data-property-id="' + propertyId + '"], [data-property-id-row="' + propertyId + '"]'
-            );
-            if (!propertyContainer) {
-                return null;
+            // sale.order.ajax может выводить несколько контейнеров одного свойства:
+            // например, копию в скрытом блоке и активное поле в основной форме.
+            // Проверяем все совпадения, а не только первый контейнер.
+            const propertyContainers = typeof form.querySelectorAll === 'function'
+                ? form.querySelectorAll(
+                    '[data-property-id="' + propertyId + '"], [data-property-id-row="' + propertyId + '"]'
+                )
+                : [];
+            let firstField = null;
+            let firstEditableField = null;
+
+            for (const propertyContainer of propertyContainers) {
+                const fields = propertyContainer instanceof HTMLInputElement
+                    || propertyContainer instanceof HTMLTextAreaElement
+                    || propertyContainer instanceof HTMLSelectElement
+                    ? [propertyContainer]
+                    : propertyContainer.querySelectorAll('input, textarea, select');
+
+                for (const field of fields) {
+                    if (!firstField) {
+                        firstField = field;
+                    }
+
+                    if (!field.disabled && !field.readOnly && !firstEditableField) {
+                        firstEditableField = field;
+                    }
+
+                    // При наличии layout API предпочитаем видимое поле активной формы.
+                    if (!field.disabled && !field.readOnly
+                        && (typeof field.getClientRects !== 'function' || field.getClientRects().length > 0)) {
+                        return field;
+                    }
+                }
             }
 
-            if (propertyContainer instanceof HTMLInputElement
-                || propertyContainer instanceof HTMLTextAreaElement
-                || propertyContainer instanceof HTMLSelectElement) {
-                return propertyContainer;
-            }
-
-            return propertyContainer.querySelector('input, textarea, select');
+            return firstEditableField || firstField;
         },
 
         ensureNameHint: function (input) {
