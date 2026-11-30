@@ -277,7 +277,7 @@ class FakeElement {
 document.createElement = (tagName) => new FakeElement(tagName);
 
 api.removeSuggestions = function (input) {
-    if (!input.parentNode) {
+    if (!input.parentNode || typeof input.parentNode.querySelector !== 'function') {
         return;
     }
     const list = input.parentNode.querySelector('.cm-innfill-suggestions');
