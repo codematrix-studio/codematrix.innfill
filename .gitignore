@@ -1,3 +1,5 @@
 /.idea/
 /.phpunit.cache/
 /vendor/
+/.last_version/
+/.last_version.zip
