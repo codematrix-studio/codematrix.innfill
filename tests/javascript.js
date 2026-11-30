@@ -448,7 +448,6 @@ assert.equal(
 api.isInnField = (input) => input === selectedInnInput;
 api.isNameField = (input) => input === selectedNameInput;
 selectedInnInput.value = '7707083893';
-api.lastValues.set(selectedInnInput, '7707083893');
 const scheduledBeforeManualRefresh = scheduled.length;
 listeners.input({ target: selectedInnInput, isTrusted: true });
 [selectedNameInput, selectedInnInput, manuallyEditedAddress, selectedKppInput, selectedOgrnInput]
