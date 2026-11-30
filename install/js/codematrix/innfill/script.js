@@ -71,6 +71,16 @@
                     this.getPropertyField(form, mapping[fieldName]) === input
                 )) {
                     this.manuallyEditedFields.add(input);
+
+                    // Ручная правка любого реквизита разрешает повторный поиск
+                    // по тому же ИНН: пользователь мог исправить поле и запросить
+                    // актуальные данные организации заново.
+                    if (!this.isInnField(input, form, mapping)) {
+                        const innField = this.getPropertyField(form, mapping.inn);
+                        if (innField) {
+                            this.lastValues.delete(innField);
+                        }
+                    }
                 }
 
                 if (this.isNameField(input, form, mapping)) {
@@ -119,11 +129,15 @@
                     this.setNameHint(nameField, messages.nameIntro);
                 }
 
-                // Новый поиск по ИНН снова разрешает заполнить название организации.
-                // Остальные вручную изменённые реквизиты сохраняем.
-                if (nameField) {
-                    this.manuallyEditedFields.delete(nameField);
-                }
+                // Новый запрос по ИНН явно запрашивает реквизиты организации.
+                // Снимаем ручную защиту со всех сопоставленных полей, чтобы
+                // название, адрес, КПП и ОГРН обновлялись согласованно.
+                Object.values(mapping).forEach((propertyId) => {
+                    const field = this.getPropertyField(form, propertyId);
+                    if (field) {
+                        this.manuallyEditedFields.delete(field);
+                    }
+                });
 
                 this.ensureHint(input);
 
