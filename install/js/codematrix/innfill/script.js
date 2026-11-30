@@ -501,7 +501,7 @@
                         }
                     });
 
-                    this.fillOrderFields(company, input, form, mapping, selectingByInn ? 'inn' : 'name');
+                    this.fillOrderFields(company, input, form, mapping, selectingByInn ? null : 'name');
 
                     if (!selectingByInn) {
                         input.value = company.name;
