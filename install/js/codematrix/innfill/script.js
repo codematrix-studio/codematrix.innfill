@@ -558,7 +558,7 @@
             sourceInput.style.opacity = '0.6';
 
             const isCurrentRequest = () => {
-                if (requestMap.get(sourceInput) !== requestId
+                if (this.requests.get(sourceInput) !== requestId
                     || !form.contains(sourceInput)
                     || this.getFormMapping(form) !== mapping) {
                     return false;
@@ -612,18 +612,14 @@
                         address: '',
                         kpp: '',
                         ogrn: ''
-                    }, sourceInput, form, mapping, sourceFieldName);
+                    }, sourceInput, form, mapping, 'inn');
                     this.setHint(sourceInput, messages.innNotFound, '#d32f2f');
                     const nameInput = this.getPropertyField(form, mapping.name);
                     if (nameInput) {
-                        this.setNameHint(nameInput, selectingByKpp ? messages.kppNotFound : messages.innNotFound, '#d32f2f');
+                        this.setNameHint(nameInput, messages.innNotFound, '#d32f2f');
                     }
                 } else if (response.data && response.data.message) {
-                    if (!selectingByKpp) {
-                        this.lastValues.delete(sourceInput);
-                    } else {
-                        this.lastKppValues.delete(sourceInput);
-                    }
+                    this.lastValues.delete(sourceInput);
                     this.setHint(sourceInput, response.data.message, '#d32f2f');
                     const nameInput = this.getPropertyField(form, mapping.name);
                     if (nameInput) {
@@ -632,11 +628,7 @@
                 }
             }).catch(() => {
                 if (isCurrentRequest()) {
-                    if (!selectingByKpp) {
-                        this.lastValues.delete(sourceInput);
-                    } else {
-                        this.lastKppValues.delete(sourceInput);
-                    }
+                    this.lastValues.delete(sourceInput);
                     sourceInput.style.opacity = '1';
                     this.setHint(sourceInput, messages.dataFailed, '#d32f2f');
                     const nameInput = this.getPropertyField(form, mapping.name);
