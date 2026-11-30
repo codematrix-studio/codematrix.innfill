@@ -244,6 +244,22 @@ scheduled.shift()();
 assert.equal(dataAttributeLookupInn, '500100732259', 'data-property-id should start the INN lookup');
 api.fetchCompanyData = fetchCompanyDataBeforeDataAttributeTest;
 
+// Тот же контракт поддерживается, когда data-property-id стоит непосредственно на input.
+const directDataAttributeInput = new FakeInput('500100732259');
+const directDataAttributeForm = {
+    querySelector() {
+        return null;
+    },
+    querySelectorAll(selector) {
+        return selector.includes('[data-property-id="10"]') ? [directDataAttributeInput] : [];
+    }
+};
+assert.equal(
+    originalGetPropertyField(directDataAttributeForm, 10),
+    directDataAttributeInput,
+    'data-property-id on the input itself should resolve the mapped field'
+);
+
 assert.equal(api.isValidInnLength('7707083893'), true, '10-digit INN should pass length check');
 assert.equal(api.isValidInnLength('500100732259'), true, '12-digit INN should pass length check');
 assert.equal(api.isValidInnLength('770708389'), false, '9-digit value should fail length check');
