@@ -170,6 +170,7 @@ namespace {
         'successful DaData response is normalized',
         ($response['status'] ?? null) === 'ok'
             && ($response['data']['name'] ?? null) === 'ООО Ромашка'
+            && (json_decode(\Bitrix\Main\Web\HttpClient::$requests[0]['content'] ?? '', true)['count'] ?? null) === 300
             && \Bitrix\Main\Web\HttpClient::$instances === 1
     );
 
