@@ -125,6 +125,17 @@ try {
         }
     }
 
+    $unexpectedEntries = @(
+        $archive.Entries |
+            Where-Object {
+                $_.FullName -match '^\.last_version/(tests|\.github|docs|tools)/'
+            }
+    )
+
+    if ($unexpectedEntries.Count -gt 0) {
+        throw "В архив попали файлы разработки: $($unexpectedEntries.FullName -join ', ')"
+    }
+
     $versionEntry = $archive.GetEntry('.last_version/install/version.php')
     $reader = [System.IO.StreamReader]::new($versionEntry.Open())
 
@@ -135,8 +146,9 @@ try {
         $reader.Dispose()
     }
 
-    if ($archivedVersionContent -notmatch '"VERSION"\s*=>\s*"1\.2\.0"') {
-        throw 'В архив попала неожиданная версия модуля.'
+    $escapedVersion = [regex]::Escape($version)
+    if ($archivedVersionContent -notmatch '"VERSION"\s*=>\s*"' + $escapedVersion + '"') {
+        throw "В архив попала версия, отличающаяся от метаданных: $version"
     }
 }
 finally {
@@ -145,4 +157,4 @@ finally {
 
 Write-Host "Сборка Marketplace готова: $archivePath"
 Write-Host "Версия модуля: $version"
-Write-Host 'Проверены .settings.php, установщик, JS, контроллер и версия 1.2.0.'
+Write-Host 'Проверены .settings.php, установщик, JS, контроллер, версия и отсутствие файлов разработки.'
