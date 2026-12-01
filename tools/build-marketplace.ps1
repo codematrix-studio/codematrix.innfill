@@ -147,7 +147,7 @@ try {
     }
 
     $escapedVersion = [regex]::Escape($version)
-    if ($archivedVersionContent -notmatch '"VERSION"\s*=>\s*"' + $escapedVersion + '"') {
+    if ($archivedVersionContent -notmatch ('"VERSION"\s*=>\s*"' + $escapedVersion + '"')) {
         throw "В архив попала версия, отличающаяся от метаданных: $version"
     }
 }
