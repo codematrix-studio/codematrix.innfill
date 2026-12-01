@@ -17,13 +17,6 @@ if (!Loader::includeModule($moduleId)) {
     return;
 }
 
-/*
- * В административной странице явно регистрируем namespace модуля.
- * Это гарантирует загрузку Settings даже если include.php не был выполнен
- * ранее в текущем запросе (например, при прямом подключении options.php).
- */
-Loader::registerNamespace('CodeMatrix\\InnFill', __DIR__ . '/lib');
-
 if (!class_exists(Settings::class)) {
     ShowError(Loc::getMessage('CODEMATRIX_INNFILL_SETTINGS_CLASS_NOT_FOUND'));
 
