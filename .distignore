@@ -1,0 +1,9 @@
+# Файлы разработки и сопровождения — не включать в установочный пакет.
+/.github/
+/tests/
+/docs/
+/tools/
+/.gitignore
+/.distignore
+/README.md
+/CHANGELOG.md
