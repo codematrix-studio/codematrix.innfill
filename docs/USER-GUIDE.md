@@ -103,8 +103,6 @@ API-ключ нужен модулю для серверных запросов.
 
 ## Полезные ссылки
 
-- [Пользовательское соглашение от разработчика](USER-AGREEMENT.md)
-
 - [Скачать модуль — релиз v1.2.2](https://github.com/codematrix-studio/codematrix.innfill/releases/tag/v1.2.2)
 - [Исходный код](https://github.com/codematrix-studio/codematrix.innfill)
 - [История изменений](../CHANGELOG.md)
