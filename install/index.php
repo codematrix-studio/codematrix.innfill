@@ -19,8 +19,6 @@ class codematrix_innfill extends CModule
     public $MODULE_VERSION_DATE;
     public $MODULE_NAME;
     public $MODULE_DESCRIPTION;
-    public $PARTNER_NAME = 'CodeMatrix STUDIO';
-    public $PARTNER_URI = 'https://codematrix-studio.github.io/';
 
     /**
      * Загружает сведения о версии и описание модуля.
@@ -32,6 +30,8 @@ class codematrix_innfill extends CModule
 
         $this->MODULE_VERSION = $arModuleVersion['VERSION'];
         $this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
+        $this->PARTNER_NAME = 'CodeMatrix STUDIO';
+        $this->PARTNER_URI = 'https://codematrix-studio.github.io/';
         $this->MODULE_NAME = Loc::getMessage('CODEMATRIX_INNFILL_MODULE_NAME');
         $this->MODULE_DESCRIPTION = Loc::getMessage('CODEMATRIX_INNFILL_MODULE_DESCRIPTION');
     }
