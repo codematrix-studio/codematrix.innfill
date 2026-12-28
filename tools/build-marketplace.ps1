@@ -49,6 +49,7 @@ $requiredFiles = @(
     '.settings.php',
     'install/index.php',
     'install/version.php',
+    'lang/ru/install/index.php',
     'install/js/codematrix/innfill/script.js',
     'lang/ru/options.php',
     'lang/en/options.php',
@@ -110,6 +111,7 @@ try {
         '.last_version/.settings.php',
         '.last_version/install/index.php',
         '.last_version/install/version.php',
+        '.last_version/lang/ru/install/index.php',
         '.last_version/install/js/codematrix/innfill/script.js',
         '.last_version/lib/Controller/Dadata.php'
     )
@@ -134,6 +136,20 @@ try {
 
     if ($unexpectedEntries.Count -gt 0) {
         throw "В архив попали файлы разработки: $($unexpectedEntries.FullName -join ', ')"
+    }
+
+    $moduleLanguageEntry = $archive.GetEntry('.last_version/lang/ru/install/index.php')
+    $languageReader = [System.IO.StreamReader]::new($moduleLanguageEntry.Open())
+
+    try {
+        $archivedLanguageContent = $languageReader.ReadToEnd()
+    }
+    finally {
+        $languageReader.Dispose()
+    }
+
+    if ($archivedLanguageContent -notmatch [regex]::Escape("CodeMatrix INNFill — заполнение реквизитов по ИНН")) {
+        throw 'В архиве отсутствует требуемое маркетинговое название модуля.'
     }
 
     $versionEntry = $archive.GetEntry('.last_version/install/version.php')
